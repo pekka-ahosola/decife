@@ -77,6 +77,7 @@ const state = {
   calendarAddedIds: new Set(),
   mutedSources: new Set(),
   loading: false,
+  loadSeq: 0,
   nudgeDismissed: false,
   turnstileWidgetId: null,
   turnstileToken: "",
@@ -485,7 +486,7 @@ function renderCurrentItems() {
 }
 
 async function loadItems({ reset = false } = {}) {
-  if (state.loading) return;
+  const seq = ++state.loadSeq;
   state.loading = true;
   showBanner("");
   if (reset) {
@@ -504,10 +505,10 @@ async function loadItems({ reset = false } = {}) {
         state.total = 0;
         openAuthModal("Sign in to view and sync your saved items across devices.");
       } else {
-        // Hydrate any saved IDs not yet in cache
         const missing = [...state.savedIds].filter((id) => !state.itemsCacheById.has(id));
         if (missing.length) {
           const allResp = await listItems({ limit: 100, offset: 0 });
+          if (seq !== state.loadSeq) return;
           for (const it of allResp.items) state.itemsCacheById.set(it.id, it);
         }
         state.items = [...state.savedIds].map((id) => state.itemsCacheById.get(id)).filter(Boolean);
@@ -517,11 +518,13 @@ async function loadItems({ reset = false } = {}) {
       dom.sectionHeading.textContent = "For You";
       if (state.session) {
         const res = await postFeed({ max_recommended: 36 }, state.session.access_token);
+        if (seq !== state.loadSeq) return;
         state.items = res.recommended || [];
         state.total = state.items.length;
         dom.sectionCaption.textContent = `${state.items.length} picked · ${res.hidden_count} filtered out for calm`;
       } else {
         const res = await listItems({ limit: 24, offset: 0 });
+        if (seq !== state.loadSeq) return;
         state.items = res.items || [];
         state.total = res.total || 0;
         dom.sectionCaption.textContent = `${state.total} active listings across Helsinki, Espoo & Vantaa`;
@@ -542,20 +545,26 @@ async function loadItems({ reset = false } = {}) {
         limit,
         offset: state.offset,
       });
+      if (seq !== state.loadSeq) return;
       const batch = res.items || [];
       for (const it of batch) state.itemsCacheById.set(it.id, it);
       state.items = reset ? batch : [...state.items, ...batch];
       state.total = res.total || 0;
       state.offset = state.items.length;
+      if (cat && !state.q.trim() && !state.city && !state.freeOnly) {
+        state.categoryCounts[cat] = state.total;
+        updateTabIndicators();
+      }
       dom.sectionCaption.textContent = `${state.total} active ${state.total === 1 ? "listing" : "listings"}`;
     }
     renderCurrentItems();
   } catch (err) {
+    if (seq !== state.loadSeq) return;
     console.error("API error:", err);
     showBanner(`Could not load listings from api.decife.com (${err.message}).`);
     dom.feedContainer.innerHTML = "";
   } finally {
-    state.loading = false;
+    if (seq === state.loadSeq) state.loading = false;
   }
 }
 

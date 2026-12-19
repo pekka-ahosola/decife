@@ -54,11 +54,16 @@ a {
   outline-offset: 2px;
 }
 
-/* Logo theme toggle */
-.logo-for-light { display: none; }
-.logo-for-dark { display: block; }
-html[data-theme="light"] .logo-for-dark { display: none; }
-html[data-theme="light"] .logo-for-light { display: block; }
+/* Logo theme toggle (higher specificity than .brand-logo) */
+html[data-theme="dark"] .brand-logo.logo-for-light,
+html[data-theme="light"] .brand-logo.logo-for-dark {
+  display: none;
+}
+
+html[data-theme="dark"] .brand-logo.logo-for-dark,
+html[data-theme="light"] .brand-logo.logo-for-light {
+  display: block;
+}
 
 .app-shell {
   min-height: 100vh;
