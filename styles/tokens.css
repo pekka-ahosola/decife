@@ -51,7 +51,7 @@ html[data-theme="dark"] {
   --header-bg: rgba(40, 39, 39, 0.84);
   --border: rgba(249, 249, 249, 0.11);
   --border-strong: rgba(249, 249, 249, 0.22);
-  --scrim: rgba(24, 24, 24, 0.56);
+  --scrim: rgba(24, 24, 24, 0.44);
   --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
   --btn-primary-bg: #f9f9f9;
   --btn-primary-fg: #282727;
@@ -77,7 +77,7 @@ html[data-theme="light"] {
   --header-bg: rgba(219, 219, 219, 0.86);
   --border: rgba(40, 39, 39, 0.12);
   --border-strong: rgba(40, 39, 39, 0.24);
-  --scrim: rgba(219, 219, 219, 0.62);
+  --scrim: rgba(219, 219, 219, 0.48);
   --shadow: 0 8px 26px -12px rgba(40, 39, 39, 0.18);
   --btn-primary-bg: #282727;
   --btn-primary-fg: #f9f9f9;
@@ -96,7 +96,7 @@ html[data-theme="light"] {
 .wallpaper-scrim {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: 0;
   pointer-events: none;
   transition: opacity 0.35s ease, background-image 0.35s ease;
 }
@@ -109,7 +109,6 @@ html[data-theme="light"] {
 }
 
 .wallpaper-scrim {
-  z-index: -1;
   background: var(--scrim);
   opacity: 0;
 }

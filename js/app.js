@@ -1476,7 +1476,6 @@ async function boot() {
   const initialSession = await getSession();
   await hydrateUserSession(initialSession);
   await Promise.all([refreshCategories(), loadItems({ reset: true })]);
-  maybeShowSurvey();
 }
 
 boot();

@@ -57,7 +57,7 @@ a {
 /* Logo theme toggle (higher specificity than .brand-logo) */
 html[data-theme="dark"] .brand-logo.logo-for-light,
 html[data-theme="light"] .brand-logo.logo-for-dark {
-  display: none;
+  display: none !important;
 }
 
 html[data-theme="dark"] .brand-logo.logo-for-dark,
@@ -66,6 +66,8 @@ html[data-theme="light"] .brand-logo.logo-for-light {
 }
 
 .app-shell {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -353,8 +355,9 @@ html[data-theme="light"] .brand-logo.logo-for-light {
   font-weight: 500;
   color: var(--muted-readable);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1564,6 +1567,16 @@ html[data-theme="light"] .card-media-blur {
     align-items: flex-start;
     padding: 6px 0 18px;
     gap: 14px;
+  }
+
+  .hero-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .meta-sep {
+    display: none;
   }
 
   .feed-grid {
