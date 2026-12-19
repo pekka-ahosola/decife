@@ -1,0 +1,148 @@
+/* Decife v0.1 — Design Tokens from MANIFEST */
+
+:root {
+  /* Typography (MANIFEST exact rules) */
+  --font-heading: "sofia-pro", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Type scale */
+  --text-h1: clamp(32px, 4.2vw, 58px);
+  --text-h2: clamp(24px, 2.5vw, 36px);
+  --text-h3: clamp(19px, 1.35vw, 24px);
+  --text-body: 16px;
+  --text-ui: 14px;
+  --text-sm: 13px;
+  --text-xs: 12px;
+
+  /* MANIFEST Shared Accent Palette */
+  --accent-1: #33cc00;
+  --accent-2: #ec008c;
+  --accent-3: #c626dd;
+  --accent-4: #3366ff;
+  --accent-5: #efea37;
+  --accent-6: #ff6633;
+  --accent-7: #7cf77c;
+  --accent-8: #27eff4;
+  --accent-9: #ff0033;
+  --accent-10: #ff99ff;
+
+  /* Radii & Spacing */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --max-width: 1320px;
+  --header-h: 112px;
+
+  /* Wallpaper hooks */
+  --custom-wallpaper: none;
+  --custom-bg-color: transparent;
+}
+
+/* Dark Mode (MANIFEST default) */
+html[data-theme="dark"] {
+  --bg: #282727;
+  --text: #f9f9f9;
+  --muted: #8c8c8c;
+  --muted-readable: #b4b3b3;
+  --surface: #323131;
+  --surface-elevated: #3c3a3a;
+  --surface-glass: rgba(40, 39, 39, 0.72);
+  --header-bg: rgba(40, 39, 39, 0.84);
+  --border: rgba(249, 249, 249, 0.11);
+  --border-strong: rgba(249, 249, 249, 0.22);
+  --scrim: rgba(24, 24, 24, 0.56);
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  --btn-primary-bg: #f9f9f9;
+  --btn-primary-fg: #282727;
+
+  /* Readable category indicators on dark canvas */
+  --cat-event: #6b93ff;
+  --cat-job: var(--accent-7);
+  --cat-opportunity: #ff8559;
+  --cat-deal: #f75cb5;
+  --cat-news: var(--accent-8);
+  color-scheme: dark;
+}
+
+/* Light Mode (MANIFEST exact colors) */
+html[data-theme="light"] {
+  --bg: #dbdbdb;
+  --text: #282727;
+  --muted: #8c8c8c;
+  --muted-readable: #575656;
+  --surface: #ebebeb;
+  --surface-elevated: #f5f5f5;
+  --surface-glass: rgba(235, 235, 235, 0.78);
+  --header-bg: rgba(219, 219, 219, 0.86);
+  --border: rgba(40, 39, 39, 0.12);
+  --border-strong: rgba(40, 39, 39, 0.24);
+  --scrim: rgba(219, 219, 219, 0.62);
+  --shadow: 0 8px 26px -12px rgba(40, 39, 39, 0.18);
+  --btn-primary-bg: #282727;
+  --btn-primary-fg: #f9f9f9;
+
+  /* Readable category indicators on light canvas */
+  --cat-event: #1f4fe0;
+  --cat-job: #1e8000;
+  --cat-opportunity: #c94112;
+  --cat-deal: #b8006d;
+  --cat-news: #007d82;
+  color-scheme: light;
+}
+
+/* Wallpaper Layer Rules */
+.wallpaper-layer,
+.wallpaper-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  transition: opacity 0.35s ease, background-image 0.35s ease;
+}
+
+.wallpaper-layer {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+}
+
+.wallpaper-scrim {
+  z-index: -1;
+  background: var(--scrim);
+  opacity: 0;
+}
+
+html[data-wallpaper="sea"] .wallpaper-layer {
+  background-image: url("../assets/wallpaper-sea.jpg");
+  opacity: 1;
+}
+
+html[data-wallpaper="land"] .wallpaper-layer {
+  background-image: url("../assets/wallpaper-land.jpg");
+  opacity: 1;
+}
+
+html[data-wallpaper="custom"] .wallpaper-layer {
+  background-color: var(--custom-bg-color);
+  background-image: var(--custom-wallpaper);
+  opacity: 1;
+}
+
+html[data-wallpaper="sea"] .wallpaper-scrim,
+html[data-wallpaper="land"] .wallpaper-scrim,
+html[data-wallpaper="custom"] .wallpaper-scrim {
+  opacity: 1;
+}
+
+html[data-wallpaper="sea"] .card,
+html[data-wallpaper="land"] .card,
+html[data-wallpaper="custom"] .card,
+html[data-wallpaper="sea"] .calendar-day-group,
+html[data-wallpaper="land"] .calendar-day-group,
+html[data-wallpaper="custom"] .calendar-day-group {
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
