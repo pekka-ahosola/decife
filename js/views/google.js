@@ -80,7 +80,7 @@ function normalizeSuggestedQueries(suggestions) {
       if (!query) return null;
       return { label, query, count: typeof entry.count === "number" ? entry.count : null };
     })
-    .filter(Boolean);
+    .filter((entry) => entry && !(typeof entry.count === "number" && entry.count <= 0));
 }
 
 function normalizeHighlights(suggestions) {

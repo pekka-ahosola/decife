@@ -1,17 +1,17 @@
 // Decife Public Beta v0.1 — Multi-View Shell Entrypoint
 
-import { createModals } from "./core/modals.js";
-import { VIEW_IDS, createStore } from "./core/state.js";
-import { mountSwitcher } from "./core/switcher.js";
-import { initTelemetry, track } from "./telemetry.js";
+import { createModals } from "./core/modals.js?v=5";
+import { VIEW_IDS, createStore } from "./core/state.js?v=5";
+import { mountSwitcher } from "./core/switcher.js?v=5";
+import { initTelemetry, track } from "./telemetry.js?v=5";
 
 const VIEW_LOADERS = {
-  current: () => import("./views/current.js"),
-  google: () => import("./views/google.js"),
-  mvp: () => import("./views/mvp.js"),
-  broadsheet: () => import("./views/broadsheet.js"),
-  radar: () => import("./views/radar.js"),
-  pulse: () => import("./views/pulse.js"),
+  current: () => import("./views/current.js?v=5"),
+  google: () => import("./views/google.js?v=5"),
+  mvp: () => import("./views/mvp.js?v=5"),
+  broadsheet: () => import("./views/broadsheet.js?v=5"),
+  radar: () => import("./views/radar.js?v=5"),
+  pulse: () => import("./views/pulse.js?v=5"),
 };
 
 const store = createStore();
@@ -30,7 +30,7 @@ let currentUnmount = null;
 let mountSeq = 0;
 
 function ensureViewCss(viewId) {
-  const href = `/styles/views/${viewId}.css?v=4`;
+  const href = `/styles/views/${viewId}.css?v=5`;
   if (viewSheet && viewSheet.getAttribute("href") !== href) {
     viewSheet.setAttribute("href", href);
   }
