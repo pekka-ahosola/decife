@@ -368,7 +368,7 @@ export function createModals(store) {
         onClick: () => store.dismissItem(item),
       },
       {
-        label: `Mute ${item.source_attribution ? item.source_attribution.split("(")[0].trim().slice(0, 22) : "source"}`,
+        label: "Mute this source",
         icon: ICONS.close,
         onClick: () => store.muteItemSource(item.source_slug, item.source_attribution),
       },

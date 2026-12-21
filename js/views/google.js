@@ -1089,23 +1089,25 @@ export function mount(rootEl, store, modals) {
         : null;
 
     filterChipsBar.replaceChildren(
-      el(
-        "div",
-        { className: "goo-filter-chips" },
-        chipSpecs.map((c) =>
-          el(
-            "button",
-            {
-              type: "button",
-              className: `goo-filter-chip${c.active ? " active" : ""}`,
-              "aria-pressed": c.active ? "true" : "false",
-              onclick: c.onClick,
-            },
-            c.label
+      ...[
+        el(
+          "div",
+          { className: "goo-filter-chips" },
+          chipSpecs.map((c) =>
+            el(
+              "button",
+              {
+                type: "button",
+                className: `goo-filter-chip${c.active ? " active" : ""}`,
+                "aria-pressed": c.active ? "true" : "false",
+                onclick: c.onClick,
+              },
+              c.label
+            )
           )
-        )
-      ),
-      layoutSwitch
+        ),
+        layoutSwitch,
+      ].filter(Boolean)
     );
 
     // Parsed intent pills banner

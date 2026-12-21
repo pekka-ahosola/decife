@@ -694,148 +694,150 @@ export function mount(rootEl, store, modals) {
         : null;
 
     inspectorPane.replaceChildren(
-      bannerNode,
-      el("div", { className: "rad-insp-badges" }, [
-        el("span", { className: "cat-pill" }, [
-          el("span", { className: "tab-dot", style: `--dot: ${dotColor}` }),
-          CAT_SINGULAR[item.category] || item.category,
+      ...[
+        bannerNode,
+        el("div", { className: "rad-insp-badges" }, [
+          el("span", { className: "cat-pill" }, [
+            el("span", { className: "tab-dot", style: `--dot: ${dotColor}` }),
+            CAT_SINGULAR[item.category] || item.category,
+          ]),
+          item.is_k18 ? el("span", { className: "k18-pill" }, "18+") : null,
+          item.ai_enriched
+            ? el(
+                "span",
+                {
+                  className: "ai-pill",
+                  title: "Summary and tags assisted by AI (EU AI Act Art. 50). Always check the original link.",
+                },
+                "AI summary"
+              )
+            : null,
+          item.language ? el("span", { className: "meta-pill" }, item.language.toUpperCase()) : null,
         ]),
-        item.is_k18 ? el("span", { className: "k18-pill" }, "18+") : null,
-        item.ai_enriched
+        el("h2", { className: "rad-insp-title" }, item.title || "Untitled"),
+        item.organization ? el("p", { className: "rad-insp-org" }, item.organization) : null,
+        el("div", { className: "rad-facts-grid" }, [
+          el("div", { className: "rad-fact-cell" }, [
+            el("span", { className: "rad-fact-label" }, "When"),
+            el("span", { className: "rad-fact-val" }, whenText),
+          ]),
+          el("div", { className: "rad-fact-cell" }, [
+            el("span", { className: "rad-fact-label" }, "Where"),
+            el("span", { className: "rad-fact-val" }, whereText),
+          ]),
+          el("div", { className: "rad-fact-cell" }, [
+            el("span", { className: "rad-fact-label" }, item.category === "OPPORTUNITY" && item.prize ? "Prize" : "Price / Pay"),
+            el("span", { className: "rad-fact-val" }, priceText),
+          ]),
+          el("div", { className: "rad-fact-cell" }, [
+            el("span", { className: "rad-fact-label" }, "Source"),
+            el("span", { className: "rad-fact-val" }, sourceText),
+          ]),
+        ]),
+        summaryText ? el("p", { className: "rad-insp-summary" }, summaryText) : null,
+        occBlock,
+        item.tags && item.tags.length
           ? el(
-              "span",
-              {
-                className: "ai-pill",
-                title: "Summary and tags assisted by AI (EU AI Act Art. 50). Always check the original link.",
-              },
-              "AI summary"
+              "div",
+              { className: "rad-insp-tags" },
+              item.tags.slice(0, 10).map((t) => el("span", { className: "tag-chip" }, t.replace(/-/g, " ")))
             )
           : null,
-        item.language ? el("span", { className: "meta-pill" }, item.language.toUpperCase()) : null,
-      ]),
-      el("h2", { className: "rad-insp-title" }, item.title || "Untitled"),
-      item.organization ? el("p", { className: "rad-insp-org" }, item.organization) : null,
-      el("div", { className: "rad-facts-grid" }, [
-        el("div", { className: "rad-fact-cell" }, [
-          el("span", { className: "rad-fact-label" }, "When"),
-          el("span", { className: "rad-fact-val" }, whenText),
-        ]),
-        el("div", { className: "rad-fact-cell" }, [
-          el("span", { className: "rad-fact-label" }, "Where"),
-          el("span", { className: "rad-fact-val" }, whereText),
-        ]),
-        el("div", { className: "rad-fact-cell" }, [
-          el("span", { className: "rad-fact-label" }, item.category === "OPPORTUNITY" && item.prize ? "Prize" : "Price / Pay"),
-          el("span", { className: "rad-fact-val" }, priceText),
-        ]),
-        el("div", { className: "rad-fact-cell" }, [
-          el("span", { className: "rad-fact-label" }, "Source"),
-          el("span", { className: "rad-fact-val" }, sourceText),
-        ]),
-      ]),
-      summaryText ? el("p", { className: "rad-insp-summary" }, summaryText) : null,
-      occBlock,
-      item.tags && item.tags.length
-        ? el(
-            "div",
-            { className: "rad-insp-tags" },
-            item.tags.slice(0, 10).map((t) => el("span", { className: "tag-chip" }, t.replace(/-/g, " ")))
-          )
-        : null,
-      el("div", { className: "rad-insp-actions" }, [
-        extUrl
-          ? el(
-              "a",
-              {
-                href: extUrl,
-                target: "_blank",
-                rel: "noopener noreferrer",
-                className: "btn-primary",
-                onclick: () => track("click_out", { category: item.category, item_id: item.id }),
-              },
-              [isJob ? "View role" : "Open original", svgIcon(ICONS.external, 14)]
-            )
-          : null,
-        el(
-          "button",
-          {
-            type: "button",
-            className: `btn-secondary${isSaved ? " is-saved" : ""}`,
-            onclick: () => store.toggleSave(item),
-          },
-          [bmIcon, isSaved ? "Saved" : "Save"]
-        ),
-        showCal
-          ? el(
-              "a",
-              {
-                href: getIcsUrl(item.id),
-                download: `decife-item-${item.id}.ics`,
-                className: "btn-secondary",
-                onclick: () => store.markCalendarAdd(item),
-              },
-              [svgIcon(ICONS.calendar, 14), ".ics"]
-            )
-          : null,
-        showCal
-          ? el(
-              "a",
-              {
-                href: buildGoogleCalendarUrl(item),
-                target: "_blank",
-                rel: "noopener noreferrer",
-                className: "btn-secondary",
-                onclick: () => store.markCalendarAdd(item),
-              },
-              "Google Calendar"
-            )
-          : null,
-        el(
-          "button",
-          {
-            type: "button",
-            className: "btn-secondary",
-            onclick: () => modals.copyShareLink(item),
-          },
-          [svgIcon(ICONS.share, 14), "Share link"]
-        ),
-      ]),
-      el("div", { className: "rad-insp-footer" }, [
-        el(
-          "p",
-          { className: "rad-insp-attr" },
-          `${sourceText}${item.image_attribution ? ` · Photo: ${item.image_attribution}` : ""}`
-        ),
-        el("div", { className: "rad-insp-sec-btns" }, [
+        el("div", { className: "rad-insp-actions" }, [
+          extUrl
+            ? el(
+                "a",
+                {
+                  href: extUrl,
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  className: "btn-primary",
+                  onclick: () => track("click_out", { category: item.category, item_id: item.id }),
+                },
+                [isJob ? "View role" : "Open original", svgIcon(ICONS.external, 14)]
+              )
+            : null,
           el(
             "button",
             {
               type: "button",
-              className: "text-action-btn",
-              onclick: () => store.dismissItem(item),
+              className: `btn-secondary${isSaved ? " is-saved" : ""}`,
+              onclick: () => store.toggleSave(item),
             },
-            "Not interested"
+            [bmIcon, isSaved ? "Saved" : "Save"]
           ),
+          showCal
+            ? el(
+                "a",
+                {
+                  href: getIcsUrl(item.id),
+                  download: `decife-item-${item.id}.ics`,
+                  className: "btn-secondary",
+                  onclick: () => store.markCalendarAdd(item),
+                },
+                [svgIcon(ICONS.calendar, 14), ".ics"]
+              )
+            : null,
+          showCal
+            ? el(
+                "a",
+                {
+                  href: buildGoogleCalendarUrl(item),
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  className: "btn-secondary",
+                  onclick: () => store.markCalendarAdd(item),
+                },
+                "Google Calendar"
+              )
+            : null,
           el(
             "button",
             {
               type: "button",
-              className: "text-action-btn",
-              onclick: () => store.muteItemSource(item.source_slug, item.source_attribution),
+              className: "btn-secondary",
+              onclick: () => modals.copyShareLink(item),
             },
-            "Mute source"
-          ),
-          el(
-            "button",
-            {
-              type: "button",
-              className: "text-action-btn",
-              onclick: () => store.reportItemBroken(item),
-            },
-            "Report broken"
+            [svgIcon(ICONS.share, 14), "Share link"]
           ),
         ]),
-      ])
+        el("div", { className: "rad-insp-footer" }, [
+          el(
+            "p",
+            { className: "rad-insp-attr" },
+            `${sourceText}${item.image_attribution ? ` · Photo: ${item.image_attribution}` : ""}`
+          ),
+          el("div", { className: "rad-insp-sec-btns" }, [
+            el(
+              "button",
+              {
+                type: "button",
+                className: "text-action-btn",
+                onclick: () => store.dismissItem(item),
+              },
+              "Not interested"
+            ),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "text-action-btn",
+                onclick: () => store.muteItemSource(item.source_slug, item.source_attribution),
+              },
+              "Mute source"
+            ),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "text-action-btn",
+                onclick: () => store.reportItemBroken(item),
+              },
+              "Report broken"
+            ),
+          ]),
+        ]),
+      ].filter(Boolean)
     );
   }
 

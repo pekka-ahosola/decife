@@ -488,7 +488,7 @@ export function mount(rootEl, store, modals) {
         return item.event_time ? `Tomorrow · ${item.event_time}` : "Tomorrow";
       }
     }
-    return formatDateRange(item) || CAT_SINGULAR[item.category] || item.category;
+    return formatDateRange(item) || "";
   }
 
   function renderPulseCard(item) {
@@ -559,7 +559,7 @@ export function mount(rootEl, store, modals) {
       [
         el("div", { className: "pls-card-content" }, [
           el("div", { className: "pls-card-top" }, [
-            el("span", { className: "pls-time-pill" }, timingLabel),
+            timingLabel ? el("span", { className: "pls-time-pill" }, timingLabel) : null,
             el("span", { className: "cat-pill" }, [
               el("span", { className: "tab-dot", style: `--dot: ${dotColor}` }),
               CAT_SINGULAR[item.category] || item.category,
@@ -840,7 +840,7 @@ export function mount(rootEl, store, modals) {
           ])
         : null;
 
-    agendaWrap.replaceChildren(...sections, loadMoreEl);
+    agendaWrap.replaceChildren(...[...sections, loadMoreEl].filter(Boolean));
   }
 
   function renderAll() {

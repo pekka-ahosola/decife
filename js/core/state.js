@@ -153,7 +153,7 @@ export function createStore() {
     total: 0,
     limit: 24,
     offset: 0,
-    loading: false,
+    loading: true,
     error: "",
     searchMode: "browse",
     parsedIntent: null,
