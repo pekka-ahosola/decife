@@ -33,33 +33,8 @@
   <link rel="stylesheet" href="/styles/base.css?v=4" />
   <link id="view-stylesheet" rel="stylesheet" href="/styles/views/current.css?v=4" />
 
-  <!-- Prevent flash of wrong theme/wallpaper/view before JS initializes -->
-  <script>
-    (function () {
-      try {
-        var root = document.documentElement;
-        var t = localStorage.getItem('decife_theme') || 'dark';
-        var w = localStorage.getItem('decife_wallpaper') || 'void';
-        var sp = new URLSearchParams(window.location.search);
-        var validViews = ['current', 'google', 'mvp', 'broadsheet', 'radar', 'pulse'];
-        var v = sp.get('v') || localStorage.getItem('decife_view') || 'current';
-        if (validViews.indexOf(v) < 0) v = 'current';
-        root.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
-        root.setAttribute('data-wallpaper', ['void', 'sea', 'land', 'custom'].indexOf(w) >= 0 ? w : 'void');
-        root.setAttribute('data-view', v);
-        var sheet = document.getElementById('view-stylesheet');
-        if (sheet) sheet.setAttribute('href', '/styles/views/' + v + '.css?v=4');
-        if (w === 'custom') {
-          var custom = localStorage.getItem('decife_custom_wallpaper') || '';
-          if (custom.indexOf('https://') === 0 || custom.indexOf('http://') === 0 || custom.indexOf('data:image/') === 0) {
-            root.style.setProperty('--custom-wallpaper', 'url("' + custom.replace(/"/g, '%22') + '")');
-          } else if (/^#[0-9a-fA-F]{3,8}$/.test(custom)) {
-            root.style.setProperty('--custom-bg-color', custom);
-          }
-        }
-      } catch (e) {}
-    })();
-  </script>
+  <!-- Prevent flash of wrong theme/wallpaper/view before JS initializes (external for strict CSP) -->
+  <script src="/js/theme-init.js?v=4"></script>
 
   <!-- Google Identity Services & Cloudflare Turnstile (async, non-blocking) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
