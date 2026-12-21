@@ -32,27 +32,83 @@ export function getHealth() {
   return apiFetch("/api/v1/health");
 }
 
-export function getCategories() {
-  return apiFetch("/api/v1/categories");
+export function getCategories(token = null) {
+  return apiFetch("/api/v1/categories", { token });
 }
 
-export function listItems({ category, q, city, free_only, limit = 24, offset = 0 } = {}) {
+export function getSuggestions(token = null) {
+  return apiFetch("/api/v1/suggestions", { token });
+}
+
+export function listItems(
+  {
+    category,
+    categories,
+    q,
+    city,
+    district,
+    free_only,
+    is_remote,
+    lang,
+    tag,
+    date_from,
+    date_to,
+    timeframe,
+    ids,
+    sort,
+    collapse_series,
+    limit = 24,
+    offset = 0,
+  } = {},
+  token = null
+) {
   const params = new URLSearchParams();
   if (category) params.set("category", category);
+  if (Array.isArray(categories) && categories.length) {
+    params.set("categories", categories.join(","));
+  } else if (typeof categories === "string" && categories.trim()) {
+    params.set("categories", categories.trim());
+  }
   if (q && q.trim()) params.set("q", q.trim());
   if (city) params.set("city", city);
+  if (district) params.set("district", district);
   if (free_only) params.set("free_only", "true");
+  if (is_remote) params.set("is_remote", "true");
+  if (lang) params.set("lang", lang);
+  if (tag) params.set("tag", tag);
+  if (date_from) params.set("date_from", date_from);
+  if (date_to) params.set("date_to", date_to);
+  if (timeframe) params.set("timeframe", timeframe);
+  if (Array.isArray(ids) && ids.length) {
+    params.set("ids", ids.join(","));
+  } else if (typeof ids === "string" && ids.trim()) {
+    params.set("ids", ids.trim());
+  }
+  if (sort) params.set("sort", sort);
+  if (collapse_series === false) params.set("collapse_series", "false");
   params.set("limit", String(limit));
   params.set("offset", String(offset));
-  return apiFetch(`/api/v1/items?${params.toString()}`);
+  return apiFetch(`/api/v1/items?${params.toString()}`, { token });
 }
 
-export function getItem(id) {
-  return apiFetch(`/api/v1/items/${encodeURIComponent(id)}`);
+export function getItem(id, token = null) {
+  return apiFetch(`/api/v1/items/${encodeURIComponent(id)}`, { token });
 }
 
 export function getIcsUrl(id) {
   return `${CONFIG.API_BASE}/api/v1/items/${encodeURIComponent(id)}.ics`;
+}
+
+export function sendSearchFeedback(queryText, resultCount = 0, note = "") {
+  return apiFetch("/api/v1/search-feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query_text: String(queryText || "").slice(0, 200),
+      result_count: Math.max(0, Number(resultCount) || 0),
+      note: note ? String(note).slice(0, 500) : null,
+    }),
+  });
 }
 
 export function postFeed(payload = {}, token = null) {
@@ -154,8 +210,18 @@ const WEATHER_LABELS = {
   95: "Thunderstorm",
 };
 
-export async function fetchHelsinkiWeather() {
-  const cacheKey = "decife_weather_hel";
+export function resolveWeatherCity(cityOrArea) {
+  const raw = String(cityOrArea || "").toLowerCase();
+  if (raw.includes("otaniemi")) return "Otaniemi";
+  if (raw.includes("espoo")) return "Espoo";
+  if (raw.includes("vantaa")) return "Vantaa";
+  return "Helsinki";
+}
+
+export async function fetchWeather(cityOrArea = "Helsinki") {
+  const city = resolveWeatherCity(cityOrArea);
+  const coords = CONFIG.WEATHER_CITIES[city] || CONFIG.WEATHER_CITIES.Helsinki;
+  const cacheKey = `decife_weather_${city.toLowerCase()}`;
   try {
     const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
     if (cached && Date.now() - cached.ts < 15 * 60 * 1000) {
@@ -165,14 +231,16 @@ export async function fetchHelsinkiWeather() {
     // ignore storage errors
   }
   try {
-    const resp = await fetch(CONFIG.WEATHER_URL);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code&timezone=Europe%2FHelsinki`;
+    const resp = await fetch(url);
     if (!resp.ok) return null;
     const json = await resp.json();
     const cur = json && json.current;
     if (!cur || typeof cur.temperature_2m !== "number") return null;
     const data = {
+      city,
       temp: Math.round(cur.temperature_2m),
-      label: WEATHER_LABELS[cur.weather_code] || "Helsinki",
+      label: WEATHER_LABELS[cur.weather_code] || "Current",
     };
     try {
       sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data }));
@@ -185,9 +253,12 @@ export async function fetchHelsinkiWeather() {
   }
 }
 
+export const fetchHelsinkiWeather = () => fetchWeather("Helsinki");
+
 export function buildGoogleCalendarUrl(item) {
-  const title = item.title || "Event";
-  const detailsParts = [item.summary || ""];
+  const isJob = item.category === "JOB";
+  const title = isJob ? `Deadline: ${item.title || "Role"}` : item.title || "Event";
+  const detailsParts = [item.summary_en || item.summary || ""];
   if (item.organization) detailsParts.push(`Organizer: ${item.organization}`);
   if (item.action_link) detailsParts.push(`Source: ${item.action_link}`);
   const location = [item.location_venue, item.location_city].filter(Boolean).join(", ");
@@ -202,7 +273,7 @@ export function buildGoogleCalendarUrl(item) {
   const dateStr = (item.event_date || item.deadline || "").slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     const compact = dateStr.replace(/-/g, "");
-    if (item.event_time && /^\d{1,2}:\d{2}/.test(item.event_time)) {
+    if (!isJob && item.event_time && /^\d{1,2}:\d{2}/.test(item.event_time)) {
       const [hh, mm] = item.event_time.split(":").map((v) => v.padStart(2, "0"));
       const start = `${compact}T${hh}${mm}00`;
       const endHour = String((parseInt(hh, 10) + 2) % 24).padStart(2, "0");

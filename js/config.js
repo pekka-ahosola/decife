@@ -11,6 +11,10 @@ export const CONFIG = {
   POSTHOG_HOST: "https://eu.i.posthog.com",
   TURNSTILE_SITE_KEY: "0x4AAAAAAGz2eLPwg7W4YV07",
   GIS_HOSTS: ["decife.com", "www.decife.com", "localhost"],
-  WEATHER_URL:
-    "https://api.open-meteo.com/v1/forecast?latitude=60.1699&longitude=24.9384&current=temperature_2m,weather_code&timezone=Europe%2FHelsinki",
+  WEATHER_CITIES: {
+    Helsinki: { lat: 60.1699, lon: 24.9384 },
+    Espoo: { lat: 60.2055, lon: 24.6559 },
+    Otaniemi: { lat: 60.1841, lon: 24.8301 },
+    Vantaa: { lat: 60.2934, lon: 25.0378 },
+  },
 };

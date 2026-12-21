@@ -1,4 +1,4 @@
-// Decife Public Beta v0.1 — Supabase Auth + Google GIS/OAuth + Pending Action Queue
+// Decife Public Beta v0.1 — Supabase Auth + Google GIS/OAuth + Turnstile CAPTCHA + Pending Action Queue
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { CONFIG } from "./config.js";
@@ -76,19 +76,24 @@ export function renderGoogleGisButton(containerEl, onSuccess, onError) {
   }
 }
 
-export async function signInWithEmail(email, password) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+export async function signInWithEmail(email, password, captchaToken = "") {
+  const options = captchaToken ? { captchaToken } : undefined;
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password, options });
   if (error) throw error;
   return data.session;
 }
 
-export async function signUpWithEmail(email, password) {
+export async function signUpWithEmail(email, password, captchaToken = "") {
+  const options = {
+    emailRedirectTo: `${window.location.origin}/`,
+  };
+  if (captchaToken) {
+    options.captchaToken = captchaToken;
+  }
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: {
-      emailRedirectTo: `${window.location.origin}/`,
-    },
+    options,
   });
   if (error) throw error;
   return data;

@@ -1,0 +1,1295 @@
+/* Decife Public Beta v0.1 — View 1: v0.1 Current (Fixed)
+ * Strictly scoped under html[data-view="current"] so styles never bleed between views.
+ */
+
+html[data-view="current"] .cur-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 84px;
+}
+
+/* ==================== STICKY HEADER ==================== */
+html[data-view="current"] .cur-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--header-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-view="current"] .cur-header-inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 12px 24px 8px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+html[data-view="current"] .cur-brand-link {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 4px 0;
+}
+
+html[data-view="current"] .cur-brand-logo {
+  height: 24px;
+  width: auto;
+  display: block;
+}
+
+/* Search Bar */
+html[data-view="current"] .cur-search-form {
+  flex: 1;
+  max-width: 560px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0 12px 0 14px;
+  height: 40px;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+html[data-view="current"] .cur-search-form:focus-within {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+
+html[data-view="current"] .cur-search-icon {
+  color: var(--muted-readable);
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-right: 10px;
+}
+
+html[data-view="current"] .cur-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+  font-size: 14px;
+  min-width: 0;
+}
+
+html[data-view="current"] .cur-search-input::placeholder {
+  color: var(--muted-readable);
+}
+
+html[data-view="current"] .cur-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+html[data-view="current"] .cur-search-clear {
+  border: none;
+  background: transparent;
+  color: var(--muted-readable);
+  font-size: 20px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-search-clear:hover {
+  color: var(--text);
+}
+
+html[data-view="current"] .cur-search-kbd {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-readable);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  opacity: 0.75;
+}
+
+html[data-view="current"] .cur-header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+html[data-view="current"] .cur-icon-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+html[data-view="current"] .cur-icon-btn:hover,
+html[data-view="current"] .cur-icon-btn.active {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+}
+
+html[data-view="current"] .cur-badge-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: var(--radius-pill);
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+html[data-view="current"] .cur-auth-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+html[data-view="current"] .cur-auth-btn:hover {
+  opacity: 0.9;
+}
+
+html[data-view="current"] .cur-auth-btn.signed-in {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 0 12px 0 8px;
+}
+
+html[data-view="current"] .cur-avatar-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==================== CATEGORY TABS ==================== */
+html[data-view="current"] .cur-tabs-inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2px 24px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html[data-view="current"] .cur-tabs-inner::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-view="current"] .cur-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-readable);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+html[data-view="current"] .cur-tab-btn:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+html[data-view="current"] .cur-tab-btn.active {
+  color: var(--text);
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+}
+
+html[data-view="current"] .cur-tab-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-readable);
+  opacity: 0.88;
+}
+
+/* ==================== MAIN & HERO ==================== */
+html[data-view="current"] .cur-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 22px 24px 36px;
+}
+
+html[data-view="current"] .cur-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+html[data-view="current"] .cur-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+html[data-view="current"] .cur-hero-greeting-line {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-view="current"] .cur-hero-live-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-view="current"] .cur-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+html[data-view="current"] .cur-live-pill:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+  transform: translateY(-1px);
+}
+
+html[data-view="current"] .cur-pill-btn {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+html[data-view="current"] .cur-pill-btn:hover {
+  background: var(--surface-elevated);
+  transform: translateY(-1px);
+}
+
+/* ==================== TOOLBAR ==================== */
+html[data-view="current"] .cur-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+html[data-view="current"] .cur-section-heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-h2);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+html[data-view="current"] .cur-section-caption {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted-readable);
+}
+
+html[data-view="current"] .cur-toolbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-view="current"] .cur-select {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-toggle-chip {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+html[data-view="current"] .cur-toggle-chip:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+
+html[data-view="current"] .cur-toggle-chip.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+html[data-view="current"] .cur-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+html[data-view="current"] .cur-seg-btn {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--muted-readable);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-seg-btn.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+html[data-view="current"] .cur-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+html[data-view="current"] .cur-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* ==================== FEED GRID & CARDS ==================== */
+html[data-view="current"] .cur-feed-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+html[data-view="current"] .cur-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+html[data-view="current"] .cur-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+/* Wallpaper glass backdrop (Sea / Land / Custom) */
+html[data-view="current"][data-wallpaper="sea"] .cur-card,
+html[data-view="current"][data-wallpaper="land"] .cur-card,
+html[data-view="current"][data-wallpaper="custom"] .cur-card,
+html[data-view="current"][data-wallpaper="sea"] .cur-cal-panel,
+html[data-view="current"][data-wallpaper="land"] .cur-cal-panel,
+html[data-view="current"][data-wallpaper="custom"] .cur-cal-panel,
+html[data-view="current"][data-wallpaper="sea"] .cur-live-pill,
+html[data-view="current"][data-wallpaper="land"] .cur-live-pill,
+html[data-view="current"][data-wallpaper="custom"] .cur-live-pill {
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* Card Media */
+html[data-view="current"] .cur-card-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-elevated);
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-card-media-blur {
+  position: absolute;
+  inset: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  object-fit: cover;
+  filter: blur(22px) brightness(0.65);
+  transform: scale(1.08);
+  opacity: 0.72;
+}
+
+html[data-view="current"][data-theme="light"] .cur-card-media-blur {
+  filter: blur(22px) brightness(0.95);
+  opacity: 0.55;
+}
+
+html[data-view="current"] .cur-card-media-img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+html[data-view="current"] .cur-card-media.is-poster .cur-card-media-img {
+  object-fit: contain;
+}
+
+html[data-view="current"] .cur-card:hover .cur-card-media-img {
+  transform: scale(1.025);
+}
+
+html[data-view="current"] .cur-media-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(24, 24, 24, 0.76);
+  backdrop-filter: blur(10px);
+  color: #f9f9f9;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+html[data-view="current"] .cur-media-price {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(24, 24, 24, 0.76);
+  backdrop-filter: blur(10px);
+  color: #f9f9f9;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* FE-5: Compact Job Header & Compact No-Image Header (40x40 tile, no giant banner) */
+html[data-view="current"] .cur-job-head,
+html[data-view="current"] .cur-compact-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 10px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-job-tile,
+html[data-view="current"] .cur-compact-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+html[data-view="current"] .cur-job-head-info,
+html[data-view="current"] .cur-compact-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+html[data-view="current"] .cur-job-org,
+html[data-view="current"] .cur-compact-org {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-view="current"] .cur-job-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-view="current"] .cur-inline-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-readable);
+}
+
+html[data-view="current"] .cur-inline-price {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Card Body */
+html[data-view="current"] .cur-card-body {
+  padding: 16px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+
+html[data-view="current"] .cur-card-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-readable);
+}
+
+html[data-view="current"] .cur-eyebrow-org {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-view="current"] .cur-eyebrow-lang {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+html[data-view="current"] .cur-card-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-h3);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-card-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-view="current"] .cur-card-summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted-readable);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-view="current"] .cur-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text);
+  opacity: 0.92;
+}
+
+html[data-view="current"] .cur-meta-date {
+  color: var(--muted-readable);
+  font-size: 12px;
+}
+
+html[data-view="current"] .cur-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+html[data-view="current"] .cur-match-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-view="current"] .cur-reason-pill {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  color: var(--muted-readable);
+}
+
+/* Card Footer */
+html[data-view="current"] .cur-card-footer {
+  margin-top: auto;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html[data-view="current"] .cur-card-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+html[data-view="current"] .cur-card-action-btn {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-readable);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+html[data-view="current"] .cur-card-action-btn:hover {
+  background: var(--surface-elevated);
+  color: var(--text);
+}
+
+html[data-view="current"] .cur-card-action-btn.active {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+
+html[data-view="current"] .cur-card-open-link {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+html[data-view="current"] .cur-card-open-link:hover {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  border-color: var(--btn-primary-bg);
+}
+
+/* ==================== CALENDAR VIEW (FE-2) ==================== */
+html[data-view="current"] .cur-calendar-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+html[data-view="current"] .cur-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+html[data-view="current"] .cur-cal-month-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+html[data-view="current"] .cur-cal-nav {
+  display: flex;
+  gap: 8px;
+}
+
+html[data-view="current"] .cur-cal-nav-btn {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+html[data-view="current"] .cur-cal-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+html[data-view="current"] .cur-cal-ongoing-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-readable);
+  margin-bottom: 10px;
+}
+
+html[data-view="current"] .cur-cal-ongoing-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-view="current"] .cur-cal-ongoing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-cal-ongoing-pill:hover {
+  border-color: var(--text);
+}
+
+html[data-view="current"] .cur-cal-ongoing-title {
+  font-weight: 600;
+}
+
+html[data-view="current"] .cur-cal-ongoing-dates {
+  color: var(--muted-readable);
+}
+
+html[data-view="current"] .cur-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+html[data-view="current"] .cur-cal-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-readable);
+  padding: 4px 0;
+}
+
+html[data-view="current"] .cur-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+html[data-view="current"] .cur-cal-cell {
+  min-height: 104px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+html[data-view="current"] .cur-cal-cell.is-empty {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+
+html[data-view="current"] .cur-cal-cell.is-today {
+  border-color: var(--cat-event);
+}
+
+html[data-view="current"] .cur-cal-cell.is-selected {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+html[data-view="current"] .cur-cal-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+html[data-view="current"] .cur-cal-cell.is-today .cur-cal-day-num {
+  color: var(--cat-event);
+}
+
+html[data-view="current"] .cur-cal-day-badge {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted-readable);
+}
+
+html[data-view="current"] .cur-cal-cell-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+html[data-view="current"] .cur-cal-event-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+html[data-view="current"] .cur-cal-event-pill:hover {
+  border-color: var(--border-strong);
+}
+
+html[data-view="current"] .cur-cal-pill-time {
+  color: var(--muted-readable);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+html[data-view="current"] .cur-cal-pill-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-view="current"] .cur-cal-more-link {
+  border: none;
+  background: transparent;
+  color: var(--muted-readable);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-cal-agenda-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+html[data-view="current"] .cur-cal-agenda-head h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 18px;
+}
+
+html[data-view="current"] .cur-cal-agenda-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-view="current"] .cur-cal-agenda-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+html[data-view="current"] .cur-cal-agenda-time {
+  width: 64px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+html[data-view="current"] .cur-cal-agenda-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-view="current"] .cur-cal-agenda-title {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-cal-agenda-title:hover {
+  text-decoration: underline;
+}
+
+html[data-view="current"] .cur-cal-agenda-meta,
+html[data-view="current"] .cur-cal-empty-day {
+  font-size: 12px;
+  color: var(--muted-readable);
+  margin: 0;
+}
+
+/* ==================== EMPTY, SKELETON, LOAD MORE ==================== */
+html[data-view="current"] .cur-empty-state {
+  text-align: center;
+  padding: 56px 24px;
+  align-items: center;
+  justify-content: center;
+  max-width: 520px;
+  margin: 20px auto;
+}
+
+html[data-view="current"] .cur-empty-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+  color: var(--text);
+}
+
+html[data-view="current"] .cur-empty-state h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: 22px;
+}
+
+html[data-view="current"] .cur-empty-state p {
+  margin: 0 0 20px;
+  color: var(--muted-readable);
+  max-width: 380px;
+}
+
+html[data-view="current"] .cur-skeleton-card {
+  height: 330px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-elevated) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: cur-shimmer 1.4s infinite linear;
+  border: 1px solid var(--border);
+}
+
+@keyframes cur-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+html[data-view="current"] .cur-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+/* ==================== FOOTER ==================== */
+html[data-view="current"] .cur-footer {
+  border-top: 1px solid var(--border);
+  padding: 20px 24px;
+  font-size: 13px;
+  color: var(--muted-readable);
+}
+
+html[data-view="current"] .cur-footer-inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+html[data-view="current"] .cur-footer-links {
+  display: flex;
+  gap: 18px;
+}
+
+html[data-view="current"] .cur-footer-links a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* ==================== MOBILE BOTTOM NAV & SHEET ==================== */
+html[data-view="current"] .cur-mobile-nav {
+  display: none;
+}
+
+html[data-view="current"] .cur-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-view="current"] .cur-sheet-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+html[data-view="current"] .cur-sheet-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+html[data-view="current"] .cur-sheet-count {
+  font-size: 12px;
+  color: var(--muted-readable);
+}
+
+@media (max-width: 1080px) {
+  html[data-view="current"] .cur-feed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-view="current"] .cur-shell {
+    padding-bottom: 140px;
+  }
+
+  html[data-view="current"] .cur-header-inner {
+    padding: 10px 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  html[data-view="current"] .cur-search-form {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    height: 38px;
+  }
+
+  html[data-view="current"] .cur-search-kbd {
+    display: none;
+  }
+
+  html[data-view="current"] .cur-tabs-bar {
+    display: none;
+  }
+
+  html[data-view="current"] .cur-main {
+    padding: 16px 14px 28px;
+  }
+
+  html[data-view="current"] .cur-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  html[data-view="current"] .cur-feed-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  html[data-view="current"] .cur-cal-cell {
+    min-height: 64px;
+    padding: 4px;
+  }
+
+  html[data-view="current"] .cur-cal-event-pill {
+    display: none;
+  }
+
+  html[data-view="current"] .cur-cal-more-link {
+    display: none;
+  }
+
+  html[data-view="current"] .cur-mobile-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--header-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--border);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  html[data-view="current"] .cur-mobile-nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted-readable);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 2px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  html[data-view="current"] .cur-mobile-nav-btn.active {
+    color: var(--text);
+  }
+}

@@ -1,0 +1,1023 @@
+/* Decife Design Lab — View 4: Nordic Broadsheet (Editorial Front Page) */
+
+html[data-view="broadsheet"],
+html[data-view="broadsheet"][data-theme="dark"] {
+  --bg: #171614;
+  --surface: #1F1E1B;
+  --surface-elevated: #262420;
+  --text: #F2EEE6;
+  --muted-readable: #ABA59A;
+  --border: #33302A;
+  --border-strong: #F2EEE6;
+  --bs-accent: #E07A5F;
+  --btn-primary-bg: #F2EEE6;
+  --btn-primary-fg: #171614;
+  color-scheme: dark;
+}
+
+html[data-view="broadsheet"][data-theme="light"] {
+  --bg: #F7F4EE;
+  --surface: #EFECE5;
+  --surface-elevated: #FAF8F3;
+  --text: #141413;
+  --muted-readable: #57534E;
+  --border: #D6D1C7;
+  --border-strong: #141413;
+  --bs-accent: #B84A27;
+  --btn-primary-bg: #141413;
+  --btn-primary-fg: #FAF8F3;
+  color-scheme: light;
+}
+
+/* Zero wallpaper, zero gradients, zero blur/glass */
+html[data-view="broadsheet"] .wallpaper-layer,
+html[data-view="broadsheet"] .wallpaper-scrim {
+  display: none;
+}
+
+html[data-view="broadsheet"] body {
+  background: var(--bg);
+  background-image: none;
+  color: var(--text);
+}
+
+html[data-view="broadsheet"] .bs-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  padding-bottom: 84px;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+html[data-view="broadsheet"] .bs-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Masthead */
+html[data-view="broadsheet"] .bs-masthead {
+  background: var(--bg);
+}
+
+html[data-view="broadsheet"] .bs-utility-strip {
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted-readable);
+}
+
+html[data-view="broadsheet"] .bs-utility-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  flex-wrap: wrap;
+}
+
+html[data-view="broadsheet"] .bs-utility-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-view="broadsheet"] .bs-edition-tag {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text);
+}
+
+html[data-view="broadsheet"] .bs-utility-sep {
+  color: var(--border-strong);
+  opacity: 0.4;
+}
+
+html[data-view="broadsheet"] .bs-utility-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html[data-view="broadsheet"] .bs-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-util-btn:hover,
+html[data-view="broadsheet"] .bs-util-btn.active {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+html[data-view="broadsheet"] .bs-util-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-util-cta:hover {
+  opacity: 0.88;
+}
+
+html[data-view="broadsheet"] .bs-titleplate {
+  text-align: center;
+  padding: 22px 0 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-brand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-masthead-logo {
+  height: 36px;
+  width: auto;
+  display: block;
+}
+
+html[data-view="broadsheet"] .bs-deck {
+  margin: 8px auto 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--muted-readable);
+  max-width: 620px;
+}
+
+/* Section Nav */
+html[data-view="broadsheet"] .bs-nav-bar {
+  border-bottom: 2px solid var(--border-strong);
+}
+
+html[data-view="broadsheet"] .bs-nav-list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0;
+}
+
+html[data-view="broadsheet"] .bs-nav-list::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-view="broadsheet"] .bs-nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  background: transparent;
+  color: var(--muted-readable);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-nav-btn:hover {
+  color: var(--text);
+}
+
+html[data-view="broadsheet"] .bs-nav-btn.active {
+  color: var(--text);
+  border-bottom-color: var(--bs-accent);
+}
+
+html[data-view="broadsheet"] .bs-nav-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-readable);
+  letter-spacing: 0;
+}
+
+/* Expandable Search Bar */
+html[data-view="broadsheet"] .bs-search-drawer {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-elevated);
+  padding: 12px 0;
+}
+
+html[data-view="broadsheet"] .bs-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-view="broadsheet"] .bs-search-input-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+}
+
+html[data-view="broadsheet"] .bs-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+html[data-view="broadsheet"] .bs-search-input::placeholder {
+  color: var(--muted-readable);
+}
+
+html[data-view="broadsheet"] .bs-search-input:focus {
+  outline: none;
+  border-color: var(--bs-accent);
+}
+
+html[data-view="broadsheet"] .bs-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+html[data-view="broadsheet"] .bs-search-clear {
+  position: absolute;
+  right: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted-readable);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-chip-toggle {
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted-readable);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-chip-toggle:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+html[data-view="broadsheet"] .bs-chip-toggle.active {
+  border-color: var(--bs-accent);
+  background: var(--bs-accent);
+  color: #FAF8F3;
+  font-weight: 600;
+}
+
+/* Main Content */
+html[data-view="broadsheet"] .bs-main {
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Shared Editorial Typography & Actions */
+html[data-view="broadsheet"] .bs-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--bs-accent);
+}
+
+html[data-view="broadsheet"] .bs-section-rule {
+  border-top: 2px solid var(--border-strong);
+  padding-top: 10px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+html[data-view="broadsheet"] .bs-section-heading {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text);
+}
+
+html[data-view="broadsheet"] .bs-section-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bs-accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-view="broadsheet"] .bs-serif-title {
+  margin: 0;
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-serif-title:hover {
+  color: var(--bs-accent);
+}
+
+html[data-view="broadsheet"] .bs-meta-line {
+  font-size: 12px;
+  color: var(--muted-readable);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+
+html[data-view="broadsheet"] .bs-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+html[data-view="broadsheet"] .bs-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+html[data-view="broadsheet"] .bs-action-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+html[data-view="broadsheet"] .bs-action-btn.is-saved {
+  border-color: var(--bs-accent);
+  background: var(--bs-accent);
+  color: #FAF8F3;
+}
+
+html[data-view="broadsheet"] .bs-action-icon {
+  width: 26px;
+  padding: 0;
+  justify-content: center;
+}
+
+html[data-view="broadsheet"] .bs-tag-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  color: var(--muted-readable);
+}
+
+html[data-view="broadsheet"] .bs-tag-k18 {
+  border-color: var(--bs-accent);
+  color: var(--bs-accent);
+}
+
+/* FRONT PAGE: Asymmetric 2-Column Hero (Lead Story + Today's Agenda) */
+html[data-view="broadsheet"] .bs-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+html[data-view="broadsheet"] .bs-lead-col {
+  padding-right: 28px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+html[data-view="broadsheet"] .bs-lead-story {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+html[data-view="broadsheet"] .bs-lead-photo-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-lead-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+html[data-view="broadsheet"] .bs-lead-headline {
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+html[data-view="broadsheet"] .bs-lead-summary {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--muted-readable);
+}
+
+html[data-view="broadsheet"] .bs-sublead-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-sublead-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+html[data-view="broadsheet"] .bs-sublead-item + .bs-sublead-item {
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-sublead-title {
+  font-size: 19px;
+  line-height: 1.24;
+}
+
+html[data-view="broadsheet"] .bs-sublead-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-readable);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Right Column: Today's Agenda (01..06) */
+html[data-view="broadsheet"] .bs-agenda-col {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-view="broadsheet"] .bs-agenda-list {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-view="broadsheet"] .bs-agenda-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-agenda-row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+html[data-view="broadsheet"] .bs-agenda-num {
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--bs-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-view="broadsheet"] .bs-agenda-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+html[data-view="broadsheet"] .bs-agenda-title {
+  font-size: 17px;
+  line-height: 1.26;
+}
+
+/* Jobs Classifieds Multi-Column Newspaper Strip */
+html[data-view="broadsheet"] .bs-classifieds-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-classified-cell {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-view="broadsheet"] .bs-classified-cell:nth-child(3n) {
+  border-right: none;
+}
+
+html[data-view="broadsheet"] .bs-classified-title {
+  font-size: 18px;
+  line-height: 1.24;
+}
+
+html[data-view="broadsheet"] .bs-classified-org {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Deals & Opportunities Ledger (3-Column Hairline Grid) */
+html[data-view="broadsheet"] .bs-ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-ledger-cell {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+html[data-view="broadsheet"] .bs-ledger-cell:nth-child(3n) {
+  border-right: none;
+}
+
+html[data-view="broadsheet"] .bs-ledger-title {
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+html[data-view="broadsheet"] .bs-ledger-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-readable);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Latest News Wire */
+html[data-view="broadsheet"] .bs-wire-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-wire-row {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-view="broadsheet"] .bs-wire-row:nth-child(2n) {
+  border-right: none;
+}
+
+html[data-view="broadsheet"] .bs-wire-title {
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+/* Category / Search Editorial 2-Column Layout */
+html[data-view="broadsheet"] .bs-section-header {
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--border-strong);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+html[data-view="broadsheet"] .bs-page-title {
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: clamp(28px, 3.2vw, 40px);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+html[data-view="broadsheet"] .bs-page-meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted-readable);
+}
+
+html[data-view="broadsheet"] .bs-seg-control {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+}
+
+html[data-view="broadsheet"] .bs-seg-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--muted-readable);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-seg-btn.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+html[data-view="broadsheet"] .bs-editorial-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-editorial-card {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html[data-view="broadsheet"] .bs-editorial-card:nth-child(2n) {
+  border-right: none;
+}
+
+html[data-view="broadsheet"] .bs-editorial-photo-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-editorial-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+html[data-view="broadsheet"] .bs-editorial-title {
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+html[data-view="broadsheet"] .bs-editorial-summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted-readable);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* More Editions / Load More */
+html[data-view="broadsheet"] .bs-more-editions {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+html[data-view="broadsheet"] .bs-more-btn {
+  height: 38px;
+  padding: 0 22px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-more-btn:hover {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+/* Empty & Zero-Result Feedback */
+html[data-view="broadsheet"] .bs-empty-box {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  padding: 36px 24px;
+  max-width: 560px;
+  margin: 12px auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+html[data-view="broadsheet"] .bs-empty-box h2 {
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+html[data-view="broadsheet"] .bs-empty-box p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted-readable);
+}
+
+html[data-view="broadsheet"] .bs-feedback-form {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+html[data-view="broadsheet"] .bs-feedback-row {
+  display: flex;
+  gap: 8px;
+}
+
+html[data-view="broadsheet"] .bs-feedback-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* Broadsheet Calendar */
+html[data-view="broadsheet"] .bs-cal-wrap {
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+html[data-view="broadsheet"] .bs-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-view="broadsheet"] .bs-cal-month {
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+html[data-view="broadsheet"] .bs-ongoing-strip {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-view="broadsheet"] .bs-cal-scroll {
+  overflow-x: auto;
+}
+
+html[data-view="broadsheet"] .bs-cal-table {
+  min-width: 680px;
+}
+
+html[data-view="broadsheet"] .bs-cal-dow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 2px solid var(--border-strong);
+  padding-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted-readable);
+  text-align: center;
+}
+
+html[data-view="broadsheet"] .bs-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-left: 1px solid var(--border);
+}
+
+html[data-view="broadsheet"] .bs-cal-cell {
+  min-height: 104px;
+  padding: 6px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+html[data-view="broadsheet"] .bs-cal-cell.is-pad {
+  background: var(--surface);
+  opacity: 0.5;
+}
+
+html[data-view="broadsheet"] .bs-cal-cell.is-today {
+  outline: 2px solid var(--bs-accent);
+  outline-offset: -2px;
+}
+
+html[data-view="broadsheet"] .bs-cal-day-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-cal-cell.is-today .bs-cal-day-btn {
+  color: var(--bs-accent);
+}
+
+html[data-view="broadsheet"] .bs-cal-pill {
+  width: 100%;
+  text-align: left;
+  padding: 3px 5px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html[data-view="broadsheet"] .bs-cal-pill:hover {
+  border-color: var(--bs-accent);
+}
+
+/* Loading Skeletons */
+html[data-view="broadsheet"] .bs-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+html[data-view="broadsheet"] .bs-skeleton {
+  height: 220px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  html[data-view="broadsheet"] .bs-hero-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-view="broadsheet"] .bs-lead-col {
+    padding-right: 0;
+    border-right: none;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  html[data-view="broadsheet"] .bs-classifieds-grid,
+  html[data-view="broadsheet"] .bs-ledger-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html[data-view="broadsheet"] .bs-classified-cell:nth-child(3n),
+  html[data-view="broadsheet"] .bs-ledger-cell:nth-child(3n) {
+    border-right: 1px solid var(--border);
+  }
+  html[data-view="broadsheet"] .bs-classified-cell:nth-child(2n),
+  html[data-view="broadsheet"] .bs-ledger-cell:nth-child(2n) {
+    border-right: none;
+  }
+}
+
+@media (max-width: 680px) {
+  html[data-view="broadsheet"] .bs-container {
+    padding: 0 14px;
+  }
+  html[data-view="broadsheet"] .bs-sublead-grid,
+  html[data-view="broadsheet"] .bs-classifieds-grid,
+  html[data-view="broadsheet"] .bs-ledger-grid,
+  html[data-view="broadsheet"] .bs-wire-list,
+  html[data-view="broadsheet"] .bs-editorial-grid,
+  html[data-view="broadsheet"] .bs-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-view="broadsheet"] .bs-sublead-item + .bs-sublead-item,
+  html[data-view="broadsheet"] .bs-classified-cell,
+  html[data-view="broadsheet"] .bs-ledger-cell,
+  html[data-view="broadsheet"] .bs-wire-row,
+  html[data-view="broadsheet"] .bs-editorial-card {
+    padding-left: 0;
+    padding-right: 0;
+    border-left: none;
+    border-right: none;
+  }
+}

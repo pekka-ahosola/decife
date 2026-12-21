@@ -1,0 +1,1341 @@
+/* Decife Public Beta v0.1 — View 2: Search First (Google-style)
+ * Strictly scoped under html[data-view="google"] so styles never bleed between views.
+ */
+
+html[data-view="google"][data-theme="light"] {
+  --g-bg: #FFFFFF;
+  --g-surface: #F8F9FA;
+  --g-surface-hover: #F1F3F4;
+  --g-border: #DADCE0;
+  --g-border-subtle: #EAECEF;
+  --g-ink: #202124;
+  --g-muted: #5F6368;
+  --g-accent: #1A56DB;
+  --g-accent-soft: rgba(26, 86, 219, 0.09);
+  --g-shadow: 0 2px 10px rgba(32, 33, 36, 0.08), 0 1px 3px rgba(32, 33, 36, 0.06);
+  --g-shadow-focus: 0 4px 18px rgba(32, 33, 36, 0.13);
+  --bg: #FFFFFF;
+  --text: #202124;
+  --surface: #F8F9FA;
+  --surface-elevated: #FFFFFF;
+  --border: #DADCE0;
+  --border-strong: #BDC1C6;
+  --muted-readable: #5F6368;
+  --btn-primary-bg: #1A56DB;
+  --btn-primary-fg: #FFFFFF;
+}
+
+html[data-view="google"][data-theme="dark"] {
+  --g-bg: #1C1D20;
+  --g-surface: #25272B;
+  --g-surface-hover: #2E3137;
+  --g-border: #35383F;
+  --g-border-subtle: #2B2E34;
+  --g-ink: #E8EAED;
+  --g-muted: #9AA0A6;
+  --g-accent: #6EA8FE;
+  --g-accent-soft: rgba(110, 168, 254, 0.14);
+  --g-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
+  --g-shadow-focus: 0 6px 24px rgba(0, 0, 0, 0.48);
+  --bg: #1C1D20;
+  --text: #E8EAED;
+  --surface: #25272B;
+  --surface-elevated: #2D3036;
+  --border: #35383F;
+  --border-strong: #464A54;
+  --muted-readable: #9AA0A6;
+  --btn-primary-bg: #6EA8FE;
+  --btn-primary-fg: #111317;
+}
+
+html[data-view="google"] .wallpaper-layer,
+html[data-view="google"] .wallpaper-scrim {
+  opacity: 0 !important;
+  display: none;
+}
+
+html[data-view="google"] .goo-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  background: var(--g-bg);
+  color: var(--g-ink);
+  padding-bottom: 84px;
+}
+
+/* ==================== SHARED UTILITY BUTTONS ==================== */
+html[data-view="google"] .goo-icon-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--g-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+html[data-view="google"] .goo-icon-btn:hover,
+html[data-view="google"] .goo-icon-btn.active {
+  background: var(--g-surface);
+  color: var(--g-ink);
+  border-color: var(--g-border);
+}
+
+html[data-view="google"] .goo-badge-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--g-accent);
+  color: var(--btn-primary-fg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+html[data-view="google"] .goo-auth-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--g-accent);
+  color: var(--btn-primary-fg);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+html[data-view="google"] .goo-auth-btn:hover {
+  opacity: 0.9;
+}
+
+html[data-view="google"] .goo-auth-btn.signed-in {
+  background: var(--g-surface);
+  color: var(--g-ink);
+  border-color: var(--g-border);
+  padding: 0 12px 0 6px;
+}
+
+html[data-view="google"] .goo-avatar-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--g-accent);
+  color: var(--btn-primary-fg);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-view="google"] .goo-search-icon {
+  color: var(--g-muted);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+html[data-view="google"] .goo-clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--g-muted);
+  font-size: 20px;
+  line-height: 1;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-clear-btn:hover {
+  color: var(--g-ink);
+}
+
+html[data-view="google"] .goo-kbd {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--g-muted);
+  border: 1px solid var(--g-border);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+/* ==================== HOME STAGE ==================== */
+html[data-view="google"] .goo-home-stage {
+  min-height: calc(100vh - 84px);
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-view="google"] .goo-home-topbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 24px;
+}
+
+html[data-view="google"] .goo-home-utilities {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-view="google"] .goo-home-center {
+  flex: 1;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 20px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-view="google"] .goo-big-logo-wrap {
+  margin-bottom: 26px;
+  display: flex;
+  justify-content: center;
+}
+
+html[data-view="google"] .goo-big-logo {
+  width: 250px;
+  height: 56px;
+  object-fit: contain;
+}
+
+html[data-view="google"] .goo-home-search-form {
+  width: 100%;
+  max-width: 640px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 20px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  box-shadow: var(--g-shadow);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+html[data-view="google"][data-theme="light"] .goo-home-search-form {
+  background: #FFFFFF;
+}
+
+html[data-view="google"] .goo-home-search-form:hover,
+html[data-view="google"] .goo-home-search-form:focus-within {
+  border-color: var(--g-accent);
+  box-shadow: var(--g-shadow-focus);
+}
+
+html[data-view="google"] .goo-home-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--g-ink);
+  font-size: 16px;
+  outline: none;
+  min-width: 0;
+}
+
+html[data-view="google"] .goo-home-search-input::placeholder {
+  color: var(--g-muted);
+}
+
+html[data-view="google"] .goo-home-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+html[data-view="google"] .goo-home-submit-btn {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: none;
+  background: var(--g-accent);
+  color: var(--btn-primary-fg);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease;
+}
+
+html[data-view="google"] .goo-home-submit-btn:hover {
+  opacity: 0.92;
+}
+
+/* Suggested Searches Chip Grid */
+html[data-view="google"] .goo-suggestions-wrap {
+  width: 100%;
+  max-width: 660px;
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+html[data-view="google"] .goo-suggestions-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--g-muted);
+  letter-spacing: 0.02em;
+}
+
+html[data-view="google"] .goo-suggestions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+html[data-view="google"] .goo-suggestion-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+html[data-view="google"] .goo-suggestion-chip:hover {
+  background: var(--g-surface-hover);
+  border-color: var(--g-accent);
+}
+
+html[data-view="google"] .goo-suggestion-chip svg {
+  color: var(--g-muted);
+}
+
+html[data-view="google"] .goo-chip-count {
+  font-size: 11px;
+  color: var(--g-muted);
+}
+
+/* Quick Category Shortcuts */
+html[data-view="google"] .goo-home-categories {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+html[data-view="google"] .goo-cat-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--g-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+html[data-view="google"] .goo-cat-shortcut:hover {
+  background: var(--g-surface);
+  color: var(--g-ink);
+}
+
+html[data-view="google"] .goo-cat-shortcut-cnt {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+/* Today at a Glance 3-Card Strip */
+html[data-view="google"] .goo-highlights-section {
+  width: 100%;
+  max-width: 720px;
+  margin-top: 32px;
+}
+
+html[data-view="google"] .goo-highlights-heading {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--g-muted);
+  text-align: center;
+}
+
+html[data-view="google"] .goo-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html[data-view="google"] .goo-highlight-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+html[data-view="google"] .goo-highlight-card:hover {
+  border-color: var(--g-accent);
+  background: var(--g-surface-hover);
+}
+
+html[data-view="google"] .goo-highlight-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--g-muted);
+}
+
+html[data-view="google"] .goo-highlight-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-view="google"] .goo-highlight-meta {
+  font-size: 12px;
+  color: var(--g-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+
+html[data-view="google"] .goo-home-footer {
+  padding: 14px 24px;
+  border-top: 1px solid var(--g-border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--g-muted);
+}
+
+html[data-view="google"] .goo-footer-links {
+  display: flex;
+  gap: 16px;
+}
+
+html[data-view="google"] .goo-footer-links a {
+  text-decoration: none;
+}
+
+html[data-view="google"] .goo-footer-links a:hover {
+  text-decoration: underline;
+  color: var(--g-ink);
+}
+
+/* ==================== RESULTS STAGE ==================== */
+html[data-view="google"] .goo-res-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--g-bg);
+  border-bottom: 1px solid var(--g-border);
+}
+
+html[data-view="google"] .goo-res-header-top {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 24px 10px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+html[data-view="google"] .goo-small-logo-link {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+html[data-view="google"] .goo-small-logo {
+  height: 22px;
+  width: auto;
+}
+
+html[data-view="google"] .goo-res-search-form {
+  flex: 1;
+  max-width: 600px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+html[data-view="google"][data-theme="light"] .goo-res-search-form {
+  background: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(32, 33, 36, 0.08);
+}
+
+html[data-view="google"] .goo-res-search-form:focus-within {
+  border-color: var(--g-accent);
+  box-shadow: var(--g-shadow);
+}
+
+html[data-view="google"] .goo-res-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--g-ink);
+  font-size: 15px;
+  outline: none;
+  min-width: 0;
+}
+
+html[data-view="google"] .goo-res-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+html[data-view="google"] .goo-res-utilities {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Google-style Underline Tabs */
+html[data-view="google"] .goo-res-tabs-bar {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+html[data-view="google"] .goo-res-tabs-inner {
+  margin-left: 118px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html[data-view="google"] .goo-res-tabs-inner::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-view="google"] .goo-res-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--g-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+html[data-view="google"] .goo-res-tab:hover {
+  color: var(--g-ink);
+}
+
+html[data-view="google"] .goo-res-tab.active {
+  color: var(--g-accent);
+  font-weight: 600;
+  border-bottom-color: var(--g-accent);
+}
+
+html[data-view="google"] .goo-res-tab-cnt {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+/* Results Main Column */
+html[data-view="google"] .goo-res-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 24px 36px;
+}
+
+html[data-view="google"] .goo-filter-bar,
+html[data-view="google"] .goo-intent-bar,
+html[data-view="google"] .goo-mode-note,
+html[data-view="google"] .goo-results-body,
+html[data-view="google"] .goo-load-more-wrap {
+  margin-left: 118px;
+  max-width: 720px;
+}
+
+html[data-view="google"] .goo-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+html[data-view="google"] .goo-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-view="google"] .goo-filter-chip {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+html[data-view="google"] .goo-filter-chip:hover {
+  background: var(--g-surface-hover);
+}
+
+html[data-view="google"] .goo-filter-chip.active {
+  background: var(--g-accent-soft);
+  border-color: var(--g-accent);
+  color: var(--g-accent);
+  font-weight: 600;
+}
+
+html[data-view="google"] .goo-layout-switch {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+}
+
+html[data-view="google"] .goo-layout-btn {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--g-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-layout-btn.active {
+  background: var(--g-accent);
+  color: var(--btn-primary-fg);
+}
+
+/* Parsed Intent Pills Banner */
+html[data-view="google"] .goo-intent-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+html[data-view="google"] .goo-approx-count {
+  color: var(--g-muted);
+  margin-right: 4px;
+}
+
+html[data-view="google"] .goo-intent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--g-accent);
+  background: var(--g-accent-soft);
+  color: var(--g-accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-intent-x {
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+html[data-view="google"] .goo-mode-note {
+  margin-top: 0;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--g-muted);
+  font-style: italic;
+}
+
+/* ==================== VERTICAL SERP RESULTS ==================== */
+html[data-view="google"] .goo-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+html[data-view="google"] .goo-result {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--g-border-subtle);
+}
+
+html[data-view="google"] .goo-result-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+html[data-view="google"] .goo-result-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--g-muted);
+}
+
+html[data-view="google"] .goo-breadcrumb-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-view="google"] .goo-result-heading {
+  margin: 0;
+  line-height: 1.3;
+}
+
+html[data-view="google"] .goo-result-title-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--g-accent);
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-result-title-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-view="google"] .goo-result-snippet {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--g-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-view="google"] .goo-result-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+html[data-view="google"] .goo-fact-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+html[data-view="google"] .goo-ai-chip {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+html[data-view="google"] .goo-row-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--g-muted);
+  font-size: 11px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+html[data-view="google"] .goo-row-action-btn:hover {
+  background: var(--g-surface);
+  color: var(--g-ink);
+  border-color: var(--g-border);
+}
+
+html[data-view="google"] .goo-row-action-btn.active {
+  color: var(--g-accent);
+  background: var(--g-accent-soft);
+  border-color: var(--g-accent);
+}
+
+html[data-view="google"] .goo-result-thumb-wrap {
+  flex-shrink: 0;
+}
+
+html[data-view="google"] .goo-result-thumb {
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  cursor: pointer;
+  display: block;
+}
+
+/* ==================== DEMAND FEEDBACK FORM (<= 2 hits) ==================== */
+html[data-view="google"] .goo-no-hits {
+  padding: 16px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+html[data-view="google"] .goo-no-hits-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+html[data-view="google"] .goo-reset-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-feedback-card {
+  margin-top: 20px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+}
+
+html[data-view="google"] .goo-feedback-title {
+  margin: 0 0 4px;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+html[data-view="google"] .goo-feedback-desc {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--g-muted);
+}
+
+html[data-view="google"] .goo-feedback-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html[data-view="google"] .goo-feedback-input {
+  flex: 1;
+  min-width: 220px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-bg);
+  color: var(--g-ink);
+  font-size: 13px;
+  outline: none;
+}
+
+html[data-view="google"] .goo-feedback-input:focus {
+  border-color: var(--g-accent);
+}
+
+html[data-view="google"] .goo-feedback-submit {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background: var(--g-accent);
+  color: var(--btn-primary-fg);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-feedback-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html[data-view="google"] .goo-feedback-status {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--g-accent);
+}
+
+/* ==================== EMPTY, SKELETON, LOAD MORE ==================== */
+html[data-view="google"] .goo-empty-card {
+  margin-top: 18px;
+  padding: 44px 24px;
+  border-radius: 14px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+html[data-view="google"] .goo-empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--g-border);
+  background: var(--g-bg);
+  display: grid;
+  place-items: center;
+}
+
+html[data-view="google"] .goo-empty-card h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+}
+
+html[data-view="google"] .goo-empty-card p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--g-muted);
+  max-width: 360px;
+}
+
+html[data-view="google"] .goo-skeleton-row {
+  height: 92px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--g-surface) 25%, var(--g-surface-hover) 50%, var(--g-surface) 75%);
+  background-size: 200% 100%;
+  animation: goo-shimmer 1.3s infinite linear;
+  border: 1px solid var(--g-border-subtle);
+}
+
+@keyframes goo-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+html[data-view="google"] .goo-load-more-wrap {
+  margin-top: 26px;
+  display: flex;
+  justify-content: center;
+}
+
+html[data-view="google"] .goo-load-more-btn {
+  height: 40px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-load-more-btn:hover {
+  background: var(--g-surface-hover);
+  border-color: var(--g-accent);
+}
+
+/* ==================== GOOGLE CALENDAR SUB-VIEW ==================== */
+html[data-view="google"] .goo-calendar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 880px;
+}
+
+html[data-view="google"] .goo-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-view="google"] .goo-cal-month {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+html[data-view="google"] .goo-cal-nav {
+  display: flex;
+  gap: 6px;
+}
+
+html[data-view="google"] .goo-cal-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-cal-panel {
+  border-radius: 12px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  padding: 14px;
+}
+
+html[data-view="google"] .goo-cal-ongoing-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--g-muted);
+  margin-bottom: 8px;
+}
+
+html[data-view="google"] .goo-cal-ongoing-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-view="google"] .goo-cal-ongoing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--g-border);
+  background: var(--g-bg);
+  color: var(--g-ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-cal-ongoing-pill span {
+  color: var(--g-muted);
+}
+
+html[data-view="google"] .goo-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+html[data-view="google"] .goo-cal-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--g-muted);
+}
+
+html[data-view="google"] .goo-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+html[data-view="google"] .goo-cal-cell {
+  min-height: 92px;
+  padding: 5px;
+  border-radius: 8px;
+  border: 1px solid var(--g-border-subtle);
+  background: var(--g-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+html[data-view="google"] .goo-cal-cell.is-empty {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+
+html[data-view="google"] .goo-cal-cell.is-today {
+  border-color: var(--g-accent);
+}
+
+html[data-view="google"] .goo-cal-cell.is-selected {
+  box-shadow: inset 0 0 0 1px var(--g-accent);
+}
+
+html[data-view="google"] .goo-cal-cell-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+html[data-view="google"] .goo-cal-cell.is-today .goo-cal-day-num {
+  color: var(--g-accent);
+}
+
+html[data-view="google"] .goo-cal-day-cnt {
+  color: var(--g-muted);
+  font-size: 10px;
+}
+
+html[data-view="google"] .goo-cal-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-view="google"] .goo-cal-pill {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+html[data-view="google"] .goo-cal-pill-time {
+  color: var(--g-muted);
+  flex-shrink: 0;
+}
+
+html[data-view="google"] .goo-cal-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-view="google"] .goo-cal-more {
+  border: none;
+  background: transparent;
+  color: var(--g-accent);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+  padding: 1px 4px;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-cal-agenda-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+html[data-view="google"] .goo-cal-agenda-list {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-view="google"] .goo-cal-agenda-row {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--g-border-subtle);
+}
+
+html[data-view="google"] .goo-cal-agenda-time {
+  width: 58px;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+html[data-view="google"] .goo-cal-agenda-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-view="google"] .goo-cal-agenda-title {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--g-accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-view="google"] .goo-cal-agenda-meta,
+html[data-view="google"] .goo-cal-agenda-empty {
+  font-size: 12px;
+  color: var(--g-muted);
+  margin: 0;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 900px) {
+  html[data-view="google"] .goo-res-tabs-inner,
+  html[data-view="google"] .goo-filter-bar,
+  html[data-view="google"] .goo-intent-bar,
+  html[data-view="google"] .goo-mode-note,
+  html[data-view="google"] .goo-results-body,
+  html[data-view="google"] .goo-load-more-wrap {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-view="google"] .goo-shell {
+    padding-bottom: 128px;
+  }
+
+  html[data-view="google"] .goo-home-topbar {
+    padding: 10px 14px;
+  }
+
+  html[data-view="google"] .goo-big-logo {
+    width: 200px;
+    height: 45px;
+  }
+
+  html[data-view="google"] .goo-home-search-form {
+    height: 48px;
+    padding: 0 6px 0 14px;
+  }
+
+  html[data-view="google"] .goo-kbd {
+    display: none;
+  }
+
+  html[data-view="google"] .goo-highlights-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html[data-view="google"] .goo-res-header-top {
+    padding: 10px 14px 8px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  html[data-view="google"] .goo-res-search-form {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    height: 40px;
+  }
+
+  html[data-view="google"] .goo-res-tabs-bar {
+    padding: 0 14px;
+  }
+
+  html[data-view="google"] .goo-res-main {
+    padding: 12px 14px 24px;
+  }
+
+  html[data-view="google"] .goo-result-thumb {
+    width: 72px;
+    height: 72px;
+  }
+
+  html[data-view="google"] .goo-cal-cell {
+    min-height: 58px;
+  }
+
+  html[data-view="google"] .goo-cal-pill,
+  html[data-view="google"] .goo-cal-more {
+    display: none;
+  }
+}
