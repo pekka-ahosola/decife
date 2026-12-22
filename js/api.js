@@ -212,8 +212,7 @@ const WEATHER_LABELS = {
 
 export function resolveWeatherCity(cityOrArea) {
   const raw = String(cityOrArea || "").toLowerCase();
-  if (raw.includes("otaniemi")) return "Otaniemi";
-  if (raw.includes("espoo")) return "Espoo";
+  if (raw.includes("otaniemi") || raw.includes("espoo")) return "Espoo";
   if (raw.includes("vantaa")) return "Vantaa";
   return "Helsinki";
 }

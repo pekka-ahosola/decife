@@ -13,6 +13,15 @@ const VIEWS = [
   { id: "nayttamo", label: "Näyttämö", desc: "Experimental timeline × potential map" },
 ];
 
+const SPINOFF_VIEWS = [
+  { id: "menoo", label: "Menoo · Events", desc: "Visual events calendar (Day / Week / Month)" },
+  { id: "duunio", label: "Duunio · Jobs", desc: "Photo-free job list with Auto-Apply preview" },
+  { id: "alehaukka", label: "Alehaukka · Deals", desc: "Deals & regular-price drop finder" },
+  { id: "tuore", label: "Tuore · News", desc: "Deduplicated newest-first news wire" },
+];
+
+const ALL_VIEWS = [...VIEWS, ...SPINOFF_VIEWS];
+
 export function mountSwitcher(store) {
   const existing = document.getElementById("design-lab-bar");
   if (existing) existing.remove();
@@ -31,6 +40,21 @@ export function mountSwitcher(store) {
     "aria-label": "UI Prototype Switcher",
   });
 
+  function renderPill(v) {
+    return el(
+      "button",
+      {
+        type: "button",
+        role: "tab",
+        title: v.desc,
+        "aria-selected": store.state.view === v.id ? "true" : "false",
+        className: `lab-pill${store.state.view === v.id ? " active" : ""}`,
+        onclick: () => store.setView(v.id),
+      },
+      v.label
+    );
+  }
+
   function render() {
     bar.innerHTML = "";
     bar.classList.toggle("is-collapsed", collapsed);
@@ -48,7 +72,7 @@ export function mountSwitcher(store) {
               render();
             },
           },
-          `UI: ${VIEWS.find((v) => v.id === store.state.view)?.label || store.state.view} ▾`
+          `UI: ${ALL_VIEWS.find((v) => v.id === store.state.view)?.label || store.state.view} ▾`
         )
       );
       return;
@@ -57,24 +81,10 @@ export function mountSwitcher(store) {
     bar.appendChild(
       el("div", { className: "lab-bar-inner" }, [
         el("span", { className: "lab-badge" }, "Design Lab"),
-        el(
-          "div",
-          { className: "lab-pills", role: "tablist", "aria-label": "Frontend versions" },
-          VIEWS.map((v) =>
-            el(
-              "button",
-              {
-                type: "button",
-                role: "tab",
-                title: v.desc,
-                "aria-selected": store.state.view === v.id ? "true" : "false",
-                className: `lab-pill${store.state.view === v.id ? " active" : ""}`,
-                onclick: () => store.setView(v.id),
-              },
-              v.label
-            )
-          )
-        ),
+        el("div", { className: "lab-pills", role: "tablist", "aria-label": "Frontend versions" }, VIEWS.map(renderPill)),
+        el("span", { className: "lab-divider", "aria-hidden": "true" }),
+        el("span", { className: "lab-badge lab-badge-spinoff" }, "Spin-offs"),
+        el("div", { className: "lab-pills", role: "tablist", "aria-label": "Single-vertical spin-offs" }, SPINOFF_VIEWS.map(renderPill)),
         el(
           "button",
           {

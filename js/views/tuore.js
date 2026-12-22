@@ -1,0 +1,453 @@
+// Spin-Off 4: Tuore — Deduplicated Real-Time News Wire (NEWS only)
+// Independent brand shell with "Powered by Decife" footer.
+
+import { listItems } from "../api.js";
+import { el, renderLogoImg, safeExternalUrl } from "../core/format.js";
+import { applyThemeAndWallpaper } from "../core/state.js";
+
+const STOPWORDS = new Set([
+  "ja", "on", "ei", "että", "kun", "jos", "tai", "mutta", "se", "sen", "myös", "oli", "ovat",
+  "the", "and", "for", "with", "that", "from", "are", "was", "has", "have", "will", "not", "but",
+  "nyt", "uusi", "saa", "voi", "yli", "alle", "mukaan", "sanoo", "kertoo", "seurasi",
+]);
+
+function cleanHeadline(rawTitle) {
+  const cleaned = String(rawTitle || "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
+  const pipeIdx = cleaned.indexOf(" | ");
+  if (pipeIdx > 0 && pipeIdx < 32) {
+    return {
+      section: cleaned.slice(0, pipeIdx).trim(),
+      headline: cleaned.slice(pipeIdx + 3).trim(),
+    };
+  }
+  return { section: "", headline: cleaned };
+}
+
+function tokenizeTitle(headline) {
+  const words = headline
+    .toLowerCase()
+    .replace(/[^a-zåäö0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+  return new Set(words);
+}
+
+function jaccard(setA, setB) {
+  if (!setA.size || !setB.size) return 0;
+  let inter = 0;
+  for (const w of setA) {
+    if (setB.has(w)) inter++;
+  }
+  return inter / (setA.size + setB.size - inter);
+}
+
+function parsePublishedMs(item) {
+  // Backend stores NEWS TTL = 72h from published timestamp into expires_at
+  if (item.expires_at) {
+    const exp = Date.parse(item.expires_at);
+    if (Number.isFinite(exp)) return exp - 72 * 3600 * 1000;
+  }
+  return 0;
+}
+
+function formatHelsinkiTime(ms) {
+  if (!ms) return "—";
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Helsinki",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(ms));
+  } catch {
+    return "";
+  }
+}
+
+function formatRelativeAge(ms) {
+  if (!ms) return "";
+  const diffMin = Math.round((Date.now() - ms) / 60000);
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const hrs = Math.round(diffMin / 60);
+  if (hrs < 48) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
+}
+
+function clusterStories(enriched) {
+  const clusters = [];
+  for (const entry of enriched) {
+    let matched = null;
+    for (const c of clusters) {
+      if (c.primary.normTitle && c.primary.normTitle === entry.normTitle) {
+        matched = c;
+        break;
+      }
+      if (jaccard(c.primary.tokens, entry.tokens) >= 0.5) {
+        matched = c;
+        break;
+      }
+    }
+    if (matched) matched.related.push(entry);
+    else clusters.push({ primary: entry, related: [] });
+  }
+  return clusters;
+}
+
+export function mount(rootEl, store, modals) {
+  let destroyed = false;
+  let loading = true;
+  let errorMsg = "";
+  let articles = [];
+
+  let queryText = "";
+  let sourceFilter = "All";
+  let langFilter = "";
+  let topicFilter = "";
+  let dedupOn = true;
+  let sortBy = "newest"; // newest | oldest | source | headline
+  const expandedIds = new Set();
+
+  const mainEl = el("main", { className: "tu-container" });
+  const searchInp = el("input", {
+    type: "search",
+    className: "tu-search",
+    placeholder: "Search headlines or topics…",
+    "aria-label": "Search news",
+  });
+  const themeBtn = el("button", {
+    type: "button",
+    className: "tu-btn",
+    onclick: () => {
+      const next = store.state.profile.theme === "light" ? "dark" : "light";
+      applyThemeAndWallpaper(next, store.state.profile.wallpaper_theme);
+      store.saveProfilePrefs({ theme: next });
+      renderHeader();
+    },
+  });
+  const authBtn = el("button", {
+    type: "button",
+    className: "tu-btn",
+    onclick: () =>
+      store.state.session
+        ? modals.openSettingsModal("Personal")
+        : modals.openAuthModal("Sign in to bookmark stories."),
+  });
+
+  const headerEl = el("header", { className: "tu-header" }, [
+    el("div", { className: "tu-container tu-header-inner" }, [
+      el("div", { className: "tu-brand-wrap" }, [
+        el("span", { className: "tu-brand" }, "tuore"),
+        el("span", { className: "tu-tagline" }, "Deduplicated News Wire"),
+      ]),
+      el("div", { className: "tu-header-right" }, [searchInp, themeBtn, authBtn]),
+    ]),
+  ]);
+
+  const footerEl = el("footer", { className: "spinoff-footer" }, [
+    el("span", {}, "Powered by"),
+    ...renderLogoImg("tuore-powered-logo", 84, 19),
+  ]);
+
+  const shell = el("div", { className: "tu-shell" }, [headerEl, mainEl, footerEl]);
+  rootEl.replaceChildren(shell);
+
+  searchInp.addEventListener("input", (e) => {
+    queryText = e.target.value;
+    renderContent();
+  });
+
+  function renderHeader() {
+    themeBtn.textContent = store.state.profile.theme === "light" ? "Dark" : "Light";
+    authBtn.textContent = store.state.session ? "Account" : "Sign in";
+  }
+
+  async function loadNews() {
+    loading = true;
+    errorMsg = "";
+    renderContent();
+    try {
+      const t = store.token();
+      const [p1, p2] = await Promise.all([
+        listItems({ category: "NEWS", sort: "newest", limit: 100, offset: 0 }, t),
+        listItems({ category: "NEWS", sort: "newest", limit: 100, offset: 100 }, t).catch(() => ({ items: [] })),
+      ]);
+      if (destroyed) return;
+      const seen = new Set();
+      const enriched = [];
+      for (const raw of [...(p1.items || []), ...(p2.items || [])]) {
+        if (!raw || !raw.id || seen.has(raw.id)) continue;
+        seen.add(raw.id);
+        const { section, headline } = cleanHeadline(raw.title);
+        enriched.push({
+          raw,
+          section,
+          headline,
+          normTitle: headline.toLowerCase().replace(/[^a-zåäö0-9]+/g, " ").trim(),
+          tokens: tokenizeTitle(headline),
+          outlet: raw.organization || raw.source_attribution || "News",
+          pubMs: parsePublishedMs(raw),
+        });
+      }
+      articles = enriched;
+    } catch (err) {
+      if (destroyed) return;
+      errorMsg = err.message || "Could not load news wire.";
+      articles = [];
+    } finally {
+      if (!destroyed) {
+        loading = false;
+        renderContent();
+      }
+    }
+  }
+
+  function renderContent() {
+    if (destroyed) return;
+    const muted = store.state.mutedSources;
+    const dismissed = store.state.dismissedIds;
+    const visibleAll = articles.filter(
+      (a) => !dismissed.has(a.raw.id) && !muted.has(a.raw.source_slug) && !muted.has(a.outlet)
+    );
+
+    const sources = ["All", ...new Set(visibleAll.map((a) => a.outlet))].sort((a, b) =>
+      a === "All" ? -1 : b === "All" ? 1 : a.localeCompare(b)
+    );
+    const topics = [
+      "",
+      ...new Set(
+        visibleAll.flatMap((a) => (a.raw.tags || []).filter((t) => t !== "free" && t !== "remote"))
+      ),
+    ].sort();
+
+    const q = queryText.trim().toLowerCase();
+    const filtered = visibleAll.filter((a) => {
+      if (sourceFilter !== "All" && a.outlet !== sourceFilter) return false;
+      if (langFilter && (a.raw.language || "").toLowerCase() !== langFilter) return false;
+      if (topicFilter && !(a.raw.tags || []).includes(topicFilter)) return false;
+      if (q) {
+        const hay = `${a.headline} ${a.section} ${a.outlet} ${a.raw.summary_en || a.raw.summary || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    // Always sort newest-first before deduplicating so latest outlet version leads the cluster
+    const newestBase = filtered.slice().sort((a, b) => b.pubMs - a.pubMs || b.raw.id - a.raw.id);
+    const clusters = dedupOn ? clusterStories(newestBase) : newestBase.map((entry) => ({ primary: entry, related: [] }));
+    const mergedCount = filtered.length - clusters.length;
+
+    clusters.sort((a, b) => {
+      if (sortBy === "oldest") return a.primary.pubMs - b.primary.pubMs || a.primary.raw.id - b.primary.raw.id;
+      if (sortBy === "source") return a.primary.outlet.localeCompare(b.primary.outlet) || b.primary.pubMs - a.primary.pubMs;
+      if (sortBy === "headline") return a.primary.headline.localeCompare(b.primary.headline);
+      return b.primary.pubMs - a.primary.pubMs || b.primary.raw.id - a.primary.raw.id;
+    });
+
+    const sourceStrip = el(
+      "div",
+      { className: "tu-source-strip" },
+      sources.slice(0, 12).map((src) =>
+        el(
+          "button",
+          {
+            type: "button",
+            className: `tu-pill${sourceFilter === src ? " active" : ""}`,
+            onclick: () => {
+              sourceFilter = src;
+              renderContent();
+            },
+          },
+          src === "All" ? "All sources" : src
+        )
+      )
+    );
+
+    const dedupChk = el("input", {
+      type: "checkbox",
+      checked: dedupOn,
+      onchange: () => {
+        dedupOn = dedupChk.checked;
+        renderContent();
+      },
+    });
+
+    const toolbar = el("div", { className: "tu-toolbar" }, [
+      el("div", { className: "tu-group" }, [
+        el(
+          "select",
+          {
+            className: "tu-select",
+            "aria-label": "Filter by language",
+            onchange: (e) => {
+              langFilter = e.target.value;
+              renderContent();
+            },
+          },
+          [
+            el("option", { value: "", selected: langFilter === "" }, "All languages"),
+            el("option", { value: "fi", selected: langFilter === "fi" }, "Finnish"),
+            el("option", { value: "en", selected: langFilter === "en" }, "English"),
+          ]
+        ),
+        el(
+          "select",
+          {
+            className: "tu-select",
+            "aria-label": "Filter by topic",
+            onchange: (e) => {
+              topicFilter = e.target.value;
+              renderContent();
+            },
+          },
+          topics.map((t) =>
+            el("option", { value: t, selected: topicFilter === t }, t ? t.replace(/-/g, " ") : "All topics")
+          )
+        ),
+        el("label", { className: "tu-dedup-label" }, [dedupChk, "Deduplicate stories"]),
+      ]),
+      el(
+        "select",
+        {
+          className: "tu-select",
+          "aria-label": "Sort news",
+          onchange: (e) => {
+            sortBy = e.target.value;
+            renderContent();
+          },
+        },
+        [
+          el("option", { value: "newest", selected: sortBy === "newest" }, "Sort: Newest first"),
+          el("option", { value: "oldest", selected: sortBy === "oldest" }, "Sort: Oldest first"),
+          el("option", { value: "source", selected: sortBy === "source" }, "Sort: Source A–Z"),
+          el("option", { value: "headline", selected: sortBy === "headline" }, "Sort: Headline A–Z"),
+        ]
+      ),
+    ]);
+
+    const statusBar = el(
+      "div",
+      { className: "tu-status" },
+      loading
+        ? "Loading news wire…"
+        : errorMsg
+        ? errorMsg
+        : `${clusters.length} unique stories${dedupOn ? ` · ${mergedCount} duplicates merged` : ""}`
+    );
+
+    const wire = loading
+      ? el("div", { className: "tu-empty" }, "Loading latest stories…")
+      : errorMsg
+      ? el("div", { className: "tu-empty" }, errorMsg)
+      : !clusters.length
+      ? el("div", { className: "tu-empty" }, "No stories match your filters.")
+      : el(
+          "div",
+          { className: "tu-wire" },
+          clusters.map(({ primary, related }) => {
+            const ext = safeExternalUrl(primary.raw.action_link);
+            const isSaved = store.state.savedIds.has(primary.raw.id);
+            const isOpen = expandedIds.has(primary.raw.id);
+            return el("article", { className: "tu-row" }, [
+              el("div", { className: "tu-time-col" }, [
+                el("span", { className: "tu-clock" }, formatHelsinkiTime(primary.pubMs)),
+                el("span", { className: "tu-rel" }, formatRelativeAge(primary.pubMs)),
+              ]),
+              el("div", { className: "tu-main" }, [
+                el("div", { className: "tu-meta-line" }, [
+                  el("span", { className: "tu-outlet" }, primary.outlet),
+                  primary.section ? el("span", { className: "tu-section" }, primary.section) : null,
+                  el("span", {}, (primary.raw.language || "").toUpperCase()),
+                  related.length
+                    ? el(
+                        "button",
+                        {
+                          type: "button",
+                          className: "tu-related-btn",
+                          onclick: () => {
+                            if (expandedIds.has(primary.raw.id)) expandedIds.delete(primary.raw.id);
+                            else expandedIds.add(primary.raw.id);
+                            renderContent();
+                          },
+                        },
+                        isOpen ? `Hide ${related.length} related` : `+${related.length} related`
+                      )
+                    : null,
+                ].filter(Boolean)),
+                ext
+                  ? el(
+                      "a",
+                      {
+                        href: ext,
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        className: "tu-headline",
+                      },
+                      primary.headline
+                    )
+                  : el("span", { className: "tu-headline", onclick: () => modals.openItemDetail(primary.raw) }, primary.headline),
+                related.length && isOpen
+                  ? el(
+                      "div",
+                      { className: "tu-related-list" },
+                      related.map((rel) => {
+                        const relExt = safeExternalUrl(rel.raw.action_link);
+                        return relExt
+                          ? el(
+                              "a",
+                              {
+                                href: relExt,
+                                target: "_blank",
+                                rel: "noopener noreferrer",
+                                className: "tu-related-link",
+                              },
+                              `${rel.outlet}: ${rel.headline} ↗`
+                            )
+                          : el("span", {}, `${rel.outlet}: ${rel.headline}`);
+                      })
+                    )
+                  : null,
+              ].filter(Boolean)),
+              el("div", { className: "tu-row-actions" }, [
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    className: "tu-mini-btn",
+                    onclick: () => modals.openItemDetail(primary.raw),
+                  },
+                  "Summary"
+                ),
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    className: "tu-mini-btn",
+                    onclick: () => store.toggleSave(primary.raw),
+                  },
+                  isSaved ? "Saved" : "Save"
+                ),
+              ]),
+            ]);
+          })
+        );
+
+    mainEl.replaceChildren(sourceStrip, toolbar, statusBar, wire);
+  }
+
+  const unsub = store.subscribe((_s, reason) => {
+    if (destroyed) return;
+    if (reason === "auth" || reason === "profile" || reason === "actions") {
+      renderHeader();
+      renderContent();
+    }
+  });
+
+  renderHeader();
+  loadNews();
+
+  return function unmount() {
+    destroyed = true;
+    unsub();
+  };
+}

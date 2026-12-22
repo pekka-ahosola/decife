@@ -24,7 +24,19 @@ import {
 } from "../telemetry.js";
 import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js";
 
-export const VIEW_IDS = ["current", "google", "mvp", "broadsheet", "radar", "pulse", "nayttamo"];
+export const VIEW_IDS = [
+  "current",
+  "google",
+  "mvp",
+  "broadsheet",
+  "radar",
+  "pulse",
+  "nayttamo",
+  "menoo",
+  "duunio",
+  "alehaukka",
+  "tuore",
+];
 export const DEFAULT_VIEW = "current";
 
 export const DEFAULT_PROFILE = {

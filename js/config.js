@@ -14,7 +14,6 @@ export const CONFIG = {
   WEATHER_CITIES: {
     Helsinki: { lat: 60.1699, lon: 24.9384 },
     Espoo: { lat: 60.2055, lon: 24.6559 },
-    Otaniemi: { lat: 60.1841, lon: 24.8301 },
     Vantaa: { lat: 60.2934, lon: 25.0378 },
   },
 };

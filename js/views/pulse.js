@@ -72,7 +72,7 @@ const MOOD_PILLS = [
   },
 ];
 
-const CITIES = ["", "Helsinki", "Espoo", "Otaniemi", "Vantaa", "Online"];
+const CITIES = ["", "Helsinki", "Espoo", "Vantaa", "Online"];
 
 export function mount(rootEl, store, modals) {
   let selectedDay = "";

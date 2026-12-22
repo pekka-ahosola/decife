@@ -1,0 +1,489 @@
+/* Spin-Off 2: Duunio — Auto-Apply Jobs List (JOB only) */
+
+html[data-view="duunio"],
+html[data-view="duunio"][data-theme="dark"] {
+  --font-heading: "sofia-pro", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg: #0D1117;
+  --surface: #141A23;
+  --surface-elevated: #1C2430;
+  --text: #F0F4F8;
+  --muted-readable: #96A3B5;
+  --border: #253041;
+  --border-strong: #36455D;
+  --btn-primary-bg: #10B981;
+  --btn-primary-fg: #052E16;
+  --du-accent: #10B981;
+  --du-accent-soft: rgba(16, 185, 129, 0.14);
+  --du-warn-bg: rgba(245, 158, 11, 0.14);
+  --du-warn-fg: #FBBF24;
+  color-scheme: dark;
+}
+
+html[data-view="duunio"][data-theme="light"] {
+  --bg: #F6F8FA;
+  --surface: #FFFFFF;
+  --surface-elevated: #F1F5F9;
+  --text: #0F172A;
+  --muted-readable: #475569;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --btn-primary-bg: #059669;
+  --btn-primary-fg: #FFFFFF;
+  --du-accent: #059669;
+  --du-accent-soft: #ECFDF5;
+  --du-warn-bg: #FEF3C7;
+  --du-warn-fg: #B45309;
+  color-scheme: light;
+}
+
+html[data-view="duunio"] .wallpaper-layer,
+html[data-view="duunio"] .wallpaper-scrim {
+  display: none !important;
+}
+
+html[data-view="duunio"] body {
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+html[data-view="duunio"] .du-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 92px;
+}
+
+html[data-view="duunio"] .du-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+html[data-view="duunio"] .du-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-view="duunio"] .du-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  flex-wrap: wrap;
+}
+
+html[data-view="duunio"] .du-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+html[data-view="duunio"] .du-brand {
+  font-family: var(--font-heading);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  line-height: 1;
+}
+
+html[data-view="duunio"] .du-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--du-accent-soft);
+  color: var(--du-accent);
+  border: 1px solid var(--du-accent);
+  white-space: nowrap;
+}
+
+html[data-view="duunio"] .du-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html[data-view="duunio"] .du-search {
+  height: 36px;
+  min-width: 240px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+html[data-view="duunio"] .du-search:focus {
+  border-color: var(--du-accent);
+}
+
+html[data-view="duunio"] .du-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+html[data-view="duunio"] .du-btn.primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  border-color: transparent;
+}
+
+html[data-view="duunio"] .du-btn.queued {
+  background: var(--du-accent-soft);
+  border-color: var(--du-accent);
+  color: var(--du-accent);
+}
+
+html[data-view="duunio"] .du-workflow-bar {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+html[data-view="duunio"] .du-workflow-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+html[data-view="duunio"] .du-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+}
+
+html[data-view="duunio"] .du-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html[data-view="duunio"] .du-select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+html[data-view="duunio"] .du-chip {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="duunio"] .du-chip.active {
+  background: var(--du-accent-soft);
+  border-color: var(--du-accent);
+  color: var(--du-accent);
+}
+
+/* Dense Photo-Free Job List */
+html[data-view="duunio"] .du-list {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+html[data-view="duunio"] .du-row {
+  display: grid;
+  grid-template-columns: 24px 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s ease;
+}
+
+html[data-view="duunio"] .du-row:last-child {
+  border-bottom: none;
+}
+
+html[data-view="duunio"] .du-row:hover {
+  background: var(--surface-elevated);
+}
+
+html[data-view="duunio"] .du-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--du-accent);
+  cursor: pointer;
+}
+
+html[data-view="duunio"] .du-mono {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+html[data-view="duunio"] .du-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+html[data-view="duunio"] .du-title-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+html[data-view="duunio"] .du-title-btn:hover {
+  color: var(--du-accent);
+}
+
+html[data-view="duunio"] .du-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted-readable);
+}
+
+html[data-view="duunio"] .du-org {
+  font-weight: 600;
+  color: var(--text);
+}
+
+html[data-view="duunio"] .du-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted-readable);
+}
+
+html[data-view="duunio"] .du-tag.warn {
+  background: var(--du-warn-bg);
+  color: var(--du-warn-fg);
+  border-color: transparent;
+}
+
+html[data-view="duunio"] .du-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+html[data-view="duunio"] .du-row-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+}
+
+html[data-view="duunio"] .du-row-btn.auto {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  border-color: transparent;
+}
+
+html[data-view="duunio"] .du-row-btn.queued {
+  background: var(--du-accent-soft);
+  border-color: var(--du-accent);
+  color: var(--du-accent);
+}
+
+/* Auto-Apply Modal */
+html[data-view="duunio"] .du-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+html[data-view="duunio"] .du-modal {
+  width: 100%;
+  max-width: 600px;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+html[data-view="duunio"] .du-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html[data-view="duunio"] .du-notice {
+  font-size: 12.5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--du-warn-bg);
+  color: var(--du-warn-fg);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+html[data-view="duunio"] .du-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-readable);
+}
+
+html[data-view="duunio"] .du-input,
+html[data-view="duunio"] .du-textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--font-body);
+}
+
+html[data-view="duunio"] .du-textarea {
+  min-height: 110px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+html[data-view="duunio"] .du-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html[data-view="duunio"] .du-empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--muted-readable);
+  font-size: 14px;
+}
+
+/* Powered by Decife Footer */
+html[data-view="duunio"] .spinoff-footer {
+  margin-top: auto;
+  padding: 28px 20px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted-readable);
+  font-size: 12px;
+}
+
+html[data-view="duunio"] .duunio-powered-logo {
+  height: 18px;
+  width: auto;
+  opacity: 0.85;
+  display: block;
+}
+
+@media (max-width: 767px) {
+  html[data-view="duunio"] .du-container {
+    padding: 0 12px;
+  }
+  html[data-view="duunio"] .du-search {
+    min-width: 100%;
+    flex: 1 1 100%;
+  }
+  html[data-view="duunio"] .du-row {
+    grid-template-columns: 20px 34px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  html[data-view="duunio"] .du-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+  html[data-view="duunio"] .du-shell {
+    padding-bottom: 132px;
+  }
+}

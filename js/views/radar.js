@@ -33,7 +33,6 @@ const CITIES = [
   { value: "", label: "All" },
   { value: "Helsinki", label: "Helsinki" },
   { value: "Espoo", label: "Espoo" },
-  { value: "Otaniemi", label: "Otaniemi" },
   { value: "Vantaa", label: "Vantaa" },
   { value: "Online", label: "Online" },
 ];

@@ -38,7 +38,7 @@ const DEFAULT_SUGGESTED_QUERIES = [
 const HOME_PLACEHOLDERS = [
   "Search events, jobs, deals, anything in Helsinki…",
   'Try "free events this week" or "AI meetups"…',
-  "Search Otaniemi, tech jobs, student grants, concerts…",
+  "Search Helsinki, tech jobs, student grants, concerts…",
 ];
 
 const RESULT_TABS = ["ALL", ...CATEGORY_ORDER, "SAVED"];
@@ -1037,7 +1037,7 @@ export function mount(rootEl, store, modals) {
           if (s.tab === "EVENT" && s.eventsLayout === "calendar") store.loadCalendarMonth(s.calendarMonth);
         },
       },
-      ...["Helsinki", "Espoo", "Otaniemi", "Vantaa"].map((cityName) => ({
+      ...["Helsinki", "Espoo", "Vantaa"].map((cityName) => ({
         label: cityName,
         active: s.city === cityName,
         onClick: () => {

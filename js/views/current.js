@@ -28,7 +28,6 @@ const CITIES = [
   ["", "All areas"],
   ["Helsinki", "Helsinki"],
   ["Espoo", "Espoo"],
-  ["Otaniemi", "Otaniemi"],
   ["Vantaa", "Vantaa"],
   ["Online", "Online"],
 ];

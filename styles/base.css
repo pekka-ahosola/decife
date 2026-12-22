@@ -57,6 +57,16 @@ html[data-theme="light"] .logo-for-dark { display: none !important; }
   padding: 0 6px 0 4px;
   white-space: nowrap;
 }
+.lab-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+.lab-badge-spinoff {
+  color: #38bdf8;
+}
 .lab-pills {
   display: flex;
   align-items: center;

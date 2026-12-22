@@ -1,0 +1,414 @@
+/* Spin-Off 3: Alehaukka — Deals & Price-Drop Finder (DEAL only) */
+
+html[data-view="alehaukka"],
+html[data-view="alehaukka"][data-theme="dark"] {
+  --font-heading: "sofia-pro", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg: #121215;
+  --surface: #1A1A1F;
+  --surface-elevated: #24242C;
+  --text: #F8F8FA;
+  --muted-readable: #A8A8B8;
+  --border: #2C2C36;
+  --border-strong: #434352;
+  --btn-primary-bg: #F43F5E;
+  --btn-primary-fg: #FFFFFF;
+  --al-red: #F43F5E;
+  --al-green: #22C55E;
+  --al-green-soft: rgba(34, 197, 94, 0.16);
+  --al-red-soft: rgba(244, 63, 94, 0.15);
+  color-scheme: dark;
+}
+
+html[data-view="alehaukka"][data-theme="light"] {
+  --bg: #F8F9FB;
+  --surface: #FFFFFF;
+  --surface-elevated: #F1F3F6;
+  --text: #111827;
+  --muted-readable: #5B6472;
+  --border: #E5E7EB;
+  --border-strong: #CBD5E1;
+  --btn-primary-bg: #E11D48;
+  --btn-primary-fg: #FFFFFF;
+  --al-red: #E11D48;
+  --al-green: #16A34A;
+  --al-green-soft: #DCFCE7;
+  --al-red-soft: #FFE4E6;
+  color-scheme: light;
+}
+
+html[data-view="alehaukka"] .wallpaper-layer,
+html[data-view="alehaukka"] .wallpaper-scrim {
+  display: none !important;
+}
+
+html[data-view="alehaukka"] body {
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+html[data-view="alehaukka"] .al-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 92px;
+}
+
+html[data-view="alehaukka"] .al-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+html[data-view="alehaukka"] .al-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-view="alehaukka"] .al-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  flex-wrap: wrap;
+}
+
+html[data-view="alehaukka"] .al-brand-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+html[data-view="alehaukka"] .al-brand {
+  font-family: var(--font-heading);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--al-red);
+  line-height: 1;
+}
+
+html[data-view="alehaukka"] .al-tagline {
+  font-size: 12px;
+  color: var(--muted-readable);
+  font-weight: 500;
+}
+
+html[data-view="alehaukka"] .al-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html[data-view="alehaukka"] .al-search {
+  height: 36px;
+  min-width: 240px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+html[data-view="alehaukka"] .al-search:focus {
+  border-color: var(--al-red);
+}
+
+html[data-view="alehaukka"] .al-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+html[data-view="alehaukka"] .al-cat-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 16px 0 12px;
+}
+
+html[data-view="alehaukka"] .al-pill {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+html[data-view="alehaukka"] .al-pill.active {
+  background: var(--al-red);
+  border-color: var(--al-red);
+  color: #FFFFFF;
+}
+
+html[data-view="alehaukka"] .al-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+
+html[data-view="alehaukka"] .al-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+html[data-view="alehaukka"] .al-num {
+  width: 76px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+html[data-view="alehaukka"] .al-select {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+html[data-view="alehaukka"] .al-count-note {
+  font-size: 12.5px;
+  color: var(--muted-readable);
+  margin-bottom: 14px;
+}
+
+/* Deal Cards Grid */
+html[data-view="alehaukka"] .al-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 16px;
+}
+
+html[data-view="alehaukka"] .al-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+html[data-view="alehaukka"] .al-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--al-red);
+}
+
+html[data-view="alehaukka"] .al-img-wrap {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-view="alehaukka"] .al-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+html[data-view="alehaukka"] .al-pct-ribbon {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--al-red);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+html[data-view="alehaukka"] .al-body {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+}
+
+html[data-view="alehaukka"] .al-cat-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-readable);
+}
+
+html[data-view="alehaukka"] .al-title {
+  font-family: var(--font-heading);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.28;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-view="alehaukka"] .al-price-block {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+html[data-view="alehaukka"] .al-sale-price {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+html[data-view="alehaukka"] .al-reg-price {
+  font-size: 13px;
+  color: var(--muted-readable);
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-view="alehaukka"] .al-save-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--al-green-soft);
+  color: var(--al-green);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-view="alehaukka"] .al-meta {
+  font-size: 11.5px;
+  color: var(--muted-readable);
+}
+
+html[data-view="alehaukka"] .al-actions {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+html[data-view="alehaukka"] .al-act-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+html[data-view="alehaukka"] .al-act-btn.grab {
+  background: var(--al-red);
+  border-color: var(--al-red);
+  color: #FFFFFF;
+  flex: 1;
+  justify-content: center;
+}
+
+html[data-view="alehaukka"] .al-empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--muted-readable);
+  font-size: 14px;
+}
+
+/* Powered by Decife Footer */
+html[data-view="alehaukka"] .spinoff-footer {
+  margin-top: auto;
+  padding: 28px 20px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted-readable);
+  font-size: 12px;
+}
+
+html[data-view="alehaukka"] .ale-powered-logo {
+  height: 18px;
+  width: auto;
+  opacity: 0.85;
+  display: block;
+}
+
+@media (max-width: 767px) {
+  html[data-view="alehaukka"] .al-container {
+    padding: 0 12px;
+  }
+  html[data-view="alehaukka"] .al-tagline {
+    display: none;
+  }
+  html[data-view="alehaukka"] .al-search {
+    min-width: 100%;
+    flex: 1 1 100%;
+  }
+  html[data-view="alehaukka"] .al-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-view="alehaukka"] .al-shell {
+    padding-bottom: 132px;
+  }
+}

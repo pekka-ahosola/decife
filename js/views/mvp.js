@@ -285,7 +285,7 @@ export function mount(rootEl, store, modals) {
     },
     [
       el("option", { value: "" }, "All Cities"),
-      ...["Helsinki", "Espoo", "Otaniemi", "Vantaa", "Online"].map((c) => el("option", { value: c }, c)),
+      ...["Helsinki", "Espoo", "Vantaa", "Online"].map((c) => el("option", { value: c }, c)),
     ]
   );
 

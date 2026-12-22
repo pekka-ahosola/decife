@@ -629,7 +629,7 @@ export function createModals(store) {
     ];
 
     const locSelect = el("select", { className: "select-full" }, [
-      ...["Helsinki", "Espoo", "Otaniemi", "Vantaa", "Remote / All"].map((opt) =>
+      ...["Helsinki", "Espoo", "Vantaa", "Remote / All"].map((opt) =>
         el("option", { value: opt, selected: (prof.location_area || "Helsinki").includes(opt) }, opt)
       ),
     ]);
