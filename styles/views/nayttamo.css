@@ -176,9 +176,10 @@ html[data-view="nayttamo"] .nay-top-nav {
 html[data-view="nayttamo"] .nay-top-nav-btn {
   position: relative;
   isolation: isolate;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: none;
-  background: transparent;
+  border-radius: 999px;
+  background: var(--orb-col, #2E6BFF);
   font-family: var(--font-body);
   font-size: 12.5px;
   font-weight: 800;
@@ -467,9 +468,10 @@ html[data-view="nayttamo"] .nay-home-cat-link {
   isolation: isolate;
   display: inline-flex;
   align-items: center;
-  padding: 8px 15px;
+  padding: 8px 16px;
   border: none;
-  background: transparent;
+  border-radius: 999px;
+  background: var(--cat-col, #2E6BFF);
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 800;
@@ -711,8 +713,9 @@ html[data-view="nayttamo"] .nay-sub-cat-hub {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
-  background: transparent;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: var(--cat-col, #2E6BFF);
   color: #FFFFFF;
   border: none;
   font-family: var(--font-body);
@@ -876,8 +879,8 @@ html[data-view="nayttamo"] .nay-graph-list-fade {
 
 html[data-view="nayttamo"] .nay-zoom-hint {
   position: absolute;
-  left: 16px;
-  bottom: 66px;
+  right: 16px;
+  top: 108px;
   z-index: 24;
   font-size: 11px;
   font-weight: 600;
@@ -1039,10 +1042,10 @@ html[data-view="nayttamo"] .nay-sort-label {
 html[data-view="nayttamo"] .nay-sort-btn {
   position: relative;
   isolation: isolate;
-  padding: 6px 13px;
-  border-radius: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
   border: none;
-  background: transparent;
+  background: var(--btn-col, #2E6BFF);
   font-family: var(--font-body);
   font-size: 11.5px;
   font-weight: 800;

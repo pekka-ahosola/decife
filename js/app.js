@@ -31,7 +31,7 @@ let currentUnmount = null;
 let mountSeq = 0;
 
 function ensureViewCss(viewId) {
-  const href = `/styles/views/${viewId}.css?v=6`;
+  const href = `/styles/views/${viewId}.css?v=7`;
   if (viewSheet && viewSheet.getAttribute("href") !== href) {
     viewSheet.setAttribute("href", href);
   }
