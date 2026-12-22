@@ -1,7 +1,7 @@
 // Spin-Off 1: Menoo — Visual Events Calendar (EVENT only)
 // Independent brand shell with "Powered by Decife" footer.
 
-import { getIcsUrl, listItems } from "../api.js";
+import { getIcsUrl, listItems } from "../api.js?v=11";
 import {
   addDaysIso,
   el,
@@ -11,8 +11,8 @@ import {
   pickSummary,
   renderLogoImg,
   safeExternalUrl,
-} from "../core/format.js";
-import { applyThemeAndWallpaper } from "../core/state.js";
+} from "../core/format.js?v=11";
+import { applyThemeAndWallpaper } from "../core/state.js?v=11";
 
 const CITIES = ["", "Helsinki", "Espoo", "Vantaa", "Online"];
 const VIBE_PILLS = [
@@ -60,8 +60,14 @@ function parsePriceValue(item) {
 
 function formatPriceLabel(item) {
   if (item.is_free === true) return "Free";
-  const p = formatPrice(item);
-  return p || "Ticketed";
+  const p = String(formatPrice(item) || "").replace(/\s+/g, " ").trim();
+  if (!p) return "Ticketed";
+  if (p.length <= 20) return p;
+  const euroMatch = p.match(/^(\d+(?:[.,]\d+)?\s*€)\s*\+/);
+  if (euroMatch) return `${euroMatch[1]}+`;
+  const leadEuro = p.match(/^(\d+(?:[.,]\d+)?\s*€)\b/);
+  if (leadEuro) return `From ${leadEuro[1]}`;
+  return `${p.slice(0, 18).trimEnd()}…`;
 }
 
 function formatDow(iso) {

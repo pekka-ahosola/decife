@@ -271,6 +271,9 @@ export function formatPrice(item) {
   if (low === "check price" || low === "check deal link" || low === "check luma") return "";
   if (low === "paid / check link" || low === "paid / check luma") return "Ticketed";
   if (low === "free / campus" || low === "student / free" || low === "free admission") return "Free";
+  if (/^(?:https?:\/\/|www\.)/i.test(raw) || /https?:\/\//i.test(raw)) {
+    return item.category === "EVENT" ? "Ticketed" : "";
+  }
   return raw;
 }
 

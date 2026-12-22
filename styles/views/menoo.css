@@ -362,6 +362,10 @@ html[data-view="menoo"] .mn-price-badge {
   position: absolute;
   top: 6px;
   right: 6px;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 2px 7px;
   border-radius: 999px;
   font-size: 10.5px;

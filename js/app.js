@@ -1,22 +1,22 @@
 // Decife Public Beta v0.1 — Multi-View Shell Entrypoint
 
-import { createModals } from "./core/modals.js?v=8";
-import { VIEW_IDS, createStore } from "./core/state.js?v=8";
-import { mountSwitcher } from "./core/switcher.js?v=8";
-import { initTelemetry, track } from "./telemetry.js?v=8";
+import { createModals } from "./core/modals.js?v=11";
+import { VIEW_IDS, createStore } from "./core/state.js?v=11";
+import { mountSwitcher } from "./core/switcher.js?v=11";
+import { initTelemetry, track } from "./telemetry.js?v=11";
 
 const VIEW_LOADERS = {
-  current: () => import("./views/current.js?v=8"),
-  google: () => import("./views/google.js?v=8"),
-  mvp: () => import("./views/mvp.js?v=8"),
-  broadsheet: () => import("./views/broadsheet.js?v=8"),
-  radar: () => import("./views/radar.js?v=8"),
-  pulse: () => import("./views/pulse.js?v=8"),
-  nayttamo: () => import("./views/nayttamo.js?v=8"),
-  menoo: () => import("./views/menoo.js?v=8"),
-  duunio: () => import("./views/duunio.js?v=8"),
-  alehaukka: () => import("./views/alehaukka.js?v=9"),
-  tuore: () => import("./views/tuore.js?v=8"),
+  current: () => import("./views/current.js?v=11"),
+  google: () => import("./views/google.js?v=11"),
+  mvp: () => import("./views/mvp.js?v=11"),
+  broadsheet: () => import("./views/broadsheet.js?v=11"),
+  radar: () => import("./views/radar.js?v=11"),
+  pulse: () => import("./views/pulse.js?v=11"),
+  nayttamo: () => import("./views/nayttamo.js?v=11"),
+  menoo: () => import("./views/menoo.js?v=11"),
+  duunio: () => import("./views/duunio.js?v=11"),
+  alehaukka: () => import("./views/alehaukka.js?v=11"),
+  tuore: () => import("./views/tuore.js?v=11"),
 };
 
 const store = createStore();
@@ -35,7 +35,7 @@ let currentUnmount = null;
 let mountSeq = 0;
 
 function ensureViewCss(viewId) {
-  const href = `/styles/views/${viewId}.css?v=8`;
+  const href = `/styles/views/${viewId}.css?v=11`;
   if (viewSheet && viewSheet.getAttribute("href") !== href) {
     viewSheet.setAttribute("href", href);
   }
