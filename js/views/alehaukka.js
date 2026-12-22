@@ -57,9 +57,18 @@ export function parseDealPricing(item) {
   if (wasMatch) {
     salePrice = parseEuro(wasMatch[1]);
     regularPrice = parseEuro(wasMatch[2]);
-  } else if (priceStr) {
-    const firstEuro = priceStr.match(/([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*€?/);
-    if (firstEuro) salePrice = parseEuro(firstEuro[1]);
+  } else {
+    const titleEuro = String(item.title || "").match(/(?<![\d.,])(\d{1,4}(?:[.,]\d{1,2})?)\s*€/);
+    if (priceStr) {
+      const firstEuro = priceStr.match(/([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*€?/);
+      if (firstEuro) salePrice = parseEuro(firstEuro[1]);
+    }
+    if (titleEuro) {
+      const tVal = parseEuro(titleEuro[1]);
+      if (tVal !== null && (salePrice === null || (salePrice > tVal && String(Math.round(salePrice)).endsWith(String(Math.round(tVal)))))) {
+        salePrice = tVal;
+      }
+    }
   }
 
   // Discount % from price string first, else title/summary

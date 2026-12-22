@@ -15,7 +15,7 @@ const VIEW_LOADERS = {
   nayttamo: () => import("./views/nayttamo.js?v=8"),
   menoo: () => import("./views/menoo.js?v=8"),
   duunio: () => import("./views/duunio.js?v=8"),
-  alehaukka: () => import("./views/alehaukka.js?v=8"),
+  alehaukka: () => import("./views/alehaukka.js?v=9"),
   tuore: () => import("./views/tuore.js?v=8"),
 };
 
