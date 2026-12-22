@@ -10,6 +10,7 @@ const VIEWS = [
   { id: "broadsheet", label: "Broadsheet", desc: "Warm Nordic editorial front page" },
   { id: "radar", label: "Split Radar", desc: "3-pane workspace with live preview" },
   { id: "pulse", label: "Now & Next", desc: "7-day agenda & mood pills" },
+  { id: "nayttamo", label: "Näyttämö", desc: "Experimental timeline × potential map" },
 ];
 
 export function mountSwitcher(store) {

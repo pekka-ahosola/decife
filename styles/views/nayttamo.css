@@ -1,0 +1,1668 @@
+/* Decife Design Lab — View 7: Näyttämö (Experimental Explorable Calendar × Potential Map) */
+/* Faithfully adapted from Niklas's Näyttämö prototype, strictly scoped under html[data-view="nayttamo"] */
+
+html[data-view="nayttamo"],
+html[data-view="nayttamo"][data-theme="dark"] {
+  --font-heading: "sofia-pro", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Shared token bridge for Decife modals & popovers */
+  --bg: #33312E;
+  --surface: #292724;
+  --surface-elevated: #2F2D2A;
+  --text: #FFFFFF;
+  --muted-readable: #D2CEC6;
+  --border: #1A1917;
+  --border-strong: #000000;
+  --btn-primary-bg: #FFFFFF;
+  --btn-primary-fg: #141413;
+  /* Näyttämö palette: Rick Owens Dark Dust */
+  --nay-bg: #33312E;
+  --nay-fg: #FFFFFF;
+  --nay-title-fg: #FFFFFF;
+  --nay-summary-fg: #FFFFFF;
+  --nay-muted: #E5E1D9;
+  --nay-line: #000000;
+  --nay-badge-bg: rgba(255, 255, 255, 0.14);
+  --nay-badge-fg: #FFFFFF;
+  --nay-save-fg: #00FFB8;
+  --nay-spotlight-bg: #292724;
+  --nay-sort-bg: #292724;
+  --nay-ring: rgba(255, 255, 255, 0.42);
+  --nay-hi-bg: rgba(255, 255, 255, 0.08);
+  --nay-lod-tag-bg: rgba(255, 255, 255, 0.14);
+  --nay-lod-tag-fg: #FFFFFF;
+  --nay-accent-bg: #54514B;
+  --nay-accent-fg: #FFFFFF;
+  --nay-accent-border: #000000;
+  --nay-focus-ring: rgba(250, 248, 243, 0.22);
+  --nay-fade-zero: rgba(51, 49, 46, 0);
+  --nay-fade-mid: rgba(41, 39, 36, 0.56);
+  --nay-fade-end: #22201E;
+  --nay-glass: rgba(26, 26, 24, 0.78);
+  --nay-glass-fg: #FFFFFF;
+  color-scheme: dark;
+}
+
+html[data-view="nayttamo"][data-theme="light"] {
+  --bg: #D8D5CE;
+  --surface: #CCC8C0;
+  --surface-elevated: #E3E0D9;
+  --text: #141413;
+  --muted-readable: #46443F;
+  --border: #9E998E;
+  --border-strong: #000000;
+  --btn-primary-bg: #141413;
+  --btn-primary-fg: #FAF8F3;
+  /* Näyttämö palette: Rick Owens Light Dust / Pearl Concrete */
+  --nay-bg: #D8D5CE;
+  --nay-fg: #141413;
+  --nay-title-fg: #141413;
+  --nay-summary-fg: #282727;
+  --nay-muted: #46443F;
+  --nay-line: #000000;
+  --nay-badge-bg: #C8C4BC;
+  --nay-badge-fg: #141413;
+  --nay-save-fg: #0D6E52;
+  --nay-spotlight-bg: #CCC8C0;
+  --nay-sort-bg: #CCC8C0;
+  --nay-ring: rgba(20, 20, 19, 0.28);
+  --nay-hi-bg: rgba(20, 20, 19, 0.06);
+  --nay-lod-tag-bg: #C8C4BC;
+  --nay-lod-tag-fg: #141413;
+  --nay-accent-bg: #8D8980;
+  --nay-accent-fg: #FFFFFF;
+  --nay-accent-border: #000000;
+  --nay-focus-ring: rgba(20, 20, 19, 0.16);
+  --nay-fade-zero: rgba(216, 213, 206, 0);
+  --nay-fade-mid: rgba(196, 192, 184, 0.56);
+  --nay-fade-end: #BFBCB4;
+  --nay-glass: rgba(196, 192, 183, 0.84);
+  --nay-glass-fg: #181816;
+  color-scheme: light;
+}
+
+/* Hide global wallpapers inside Näyttämö (Home hero manages its own wallpapers) */
+html[data-view="nayttamo"] .wallpaper-layer,
+html[data-view="nayttamo"] .wallpaper-scrim {
+  display: none !important;
+}
+
+html[data-view="nayttamo"] body {
+  background: var(--nay-bg);
+  background-image: none;
+  color: var(--nay-fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html[data-view="nayttamo"] .nay-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--nay-bg);
+  color: var(--nay-fg);
+}
+
+html[data-view="nayttamo"] .nay-btn-reset {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+html[data-view="nayttamo"] .nay-muted {
+  color: var(--nay-muted);
+}
+
+html[data-view="nayttamo"] .nay-view-pane {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 72px 22px 116px;
+}
+
+html[data-view="nayttamo"] .nay-h1 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: clamp(32px, 5vw, 58px);
+  line-height: 1.05;
+  margin: 0;
+}
+
+html[data-view="nayttamo"] .nay-h2 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(24px, 3.2vw, 34px);
+  line-height: 1.15;
+  margin: 0;
+  color: var(--nay-title-fg);
+}
+
+/* ==================== FIXED FLOATING NEON-ORB HEADER ==================== */
+html[data-view="nayttamo"] .nay-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px 6px;
+  min-height: 52px;
+  background: transparent;
+  pointer-events: none;
+}
+
+html[data-view="nayttamo"] .nay-header > * {
+  pointer-events: auto;
+}
+
+html[data-view="nayttamo"] .nay-top-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+html[data-view="nayttamo"] .nay-top-nav-btn {
+  position: relative;
+  isolation: isolate;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: #FFFFFF;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.15s ease;
+}
+
+html[data-view="nayttamo"] .nay-top-nav-btn[data-nav="home"] { --orb-col: #00FFB8; color: #1E1D1B; }
+html[data-view="nayttamo"] .nay-top-nav-btn[data-nav="graph"] { --orb-col: #2E6BFF; color: #FFFFFF; }
+html[data-view="nayttamo"] .nay-top-nav-btn[data-nav="explore"] { --orb-col: #FF2E9F; color: #FFFFFF; }
+html[data-view="nayttamo"] .nay-top-nav-btn[data-nav="todo"] { --orb-col: #FFF000; color: #1E1D1B; }
+html[data-view="nayttamo"] .nay-top-nav-btn[data-nav="calendar"] { --orb-col: #FF551A; color: #FFFFFF; }
+html[data-view="nayttamo"] .nay-top-nav-btn[data-nav="settings"] { --orb-col: #B84DFF; color: #FFFFFF; }
+
+html[data-view="nayttamo"] .nay-orb-cluster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+html[data-view="nayttamo"] .nay-orb-cluster i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+html[data-view="nayttamo"] .nay-page-orbs i {
+  background: var(--orb-col, #2E6BFF);
+  opacity: 0.94;
+}
+
+html[data-view="nayttamo"] .nay-page-orbs i:nth-child(1) {
+  width: 34px; height: 34px;
+  left: -4px; top: calc(50% - 17px);
+}
+html[data-view="nayttamo"] .nay-page-orbs i:nth-child(2) {
+  width: 30px; height: 30px;
+  left: calc(50% - 15px); top: calc(50% - 15px);
+}
+html[data-view="nayttamo"] .nay-page-orbs i:nth-child(3) {
+  width: 32px; height: 32px;
+  right: -4px; top: calc(50% - 16px);
+}
+
+html[data-view="nayttamo"] .nay-top-nav-btn:hover .nay-page-orbs i,
+html[data-view="nayttamo"] .nay-top-nav-btn.active .nay-page-orbs i {
+  transform: scale(1.08);
+  opacity: 1;
+}
+
+html[data-view="nayttamo"] .nay-top-nav-btn.active {
+  filter: drop-shadow(0 0 0 rgba(0, 0, 0, 0)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.38));
+  transform: translateY(-1px);
+}
+
+html[data-view="nayttamo"] .nay-nav-badge,
+html[data-view="nayttamo"] .nay-cat-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 3px;
+  border-radius: 999px;
+  background: #141413;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+html[data-view="nayttamo"] .nay-global-search-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: none;
+  border-bottom: 1px solid #000000;
+  background: var(--nay-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--nay-glass-fg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+html[data-view="nayttamo"] .nay-global-search-icon {
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.8;
+  user-select: none;
+}
+
+html[data-view="nayttamo"] .nay-global-search-input {
+  width: 96px;
+  border: none;
+  background: transparent;
+  color: var(--nay-glass-fg);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  outline: none;
+  transition: width 0.18s ease;
+}
+
+html[data-view="nayttamo"] .nay-global-search-input:focus,
+html[data-view="nayttamo"] .nay-global-search-wrap.has-query .nay-global-search-input {
+  width: 138px;
+}
+
+html[data-view="nayttamo"] .nay-global-search-input::placeholder {
+  color: var(--nay-glass-fg);
+  opacity: 0.72;
+}
+
+html[data-view="nayttamo"] .nay-global-search-count {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--nay-glass-fg);
+  white-space: nowrap;
+}
+
+html[data-view="nayttamo"] .nay-global-search-clear {
+  background: none;
+  border: none;
+  color: var(--nay-glass-fg);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: none;
+  border-bottom: 1px solid #000000;
+  background: var(--nay-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--nay-glass-fg);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+html[data-view="nayttamo"] .nay-header-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* ==================== VIEW 0: HOME WALLPAPER HERO ==================== */
+html[data-view="nayttamo"] .nay-home-hero {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 96px 22px 110px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+
+html[data-view="nayttamo"] .nay-home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 20, 18, 0.30) 0%, rgba(20, 20, 18, 0.42) 72%, var(--nay-bg) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+html[data-view="nayttamo"][data-theme="light"] .nay-home-hero::before {
+  background: linear-gradient(180deg, rgba(199, 195, 186, 0.28) 0%, rgba(199, 195, 186, 0.40) 72%, var(--nay-bg) 100%);
+}
+
+html[data-view="nayttamo"] .nay-home-hero-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+html[data-view="nayttamo"] .nay-home-logo {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: clamp(54px, 9vw, 96px);
+  line-height: 0.95;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  text-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  user-select: none;
+  margin: 0;
+  text-align: center;
+}
+
+html[data-view="nayttamo"] .nay-home-search-box {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  border-radius: 8px;
+  border: 1px solid #000000;
+  background: rgba(24, 24, 22, 0.66);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+  color: #FFFFFF;
+}
+
+html[data-view="nayttamo"][data-theme="light"] .nay-home-search-box {
+  background: rgba(226, 222, 214, 0.80);
+  color: #141413;
+  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.18);
+}
+
+html[data-view="nayttamo"] .nay-home-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 500;
+  outline: none;
+}
+
+html[data-view="nayttamo"] .nay-home-search-input::placeholder {
+  color: inherit;
+  opacity: 0.72;
+}
+
+html[data-view="nayttamo"] .nay-home-search-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+html[data-view="nayttamo"] .nay-home-cat-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 16px;
+}
+
+html[data-view="nayttamo"] .nay-home-cat-link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 15px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-home-cat-lbl {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+}
+
+html[data-view="nayttamo"] .nay-home-cat-link:hover .nay-cat-orbs i {
+  transform: scale(1.07);
+}
+
+html[data-view="nayttamo"] .nay-home-wp-dock {
+  position: absolute;
+  right: 18px;
+  bottom: 72px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+html[data-view="nayttamo"] .nay-home-wp-btn {
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid #000000;
+  background: rgba(24, 24, 22, 0.78);
+  backdrop-filter: blur(10px);
+  color: #FFFFFF;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+}
+
+html[data-view="nayttamo"] .nay-home-wp-menu {
+  width: 268px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #000000;
+  background: rgba(26, 26, 24, 0.94);
+  backdrop-filter: blur(14px);
+  color: #FFFFFF;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html[data-view="nayttamo"] .nay-home-wp-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+html[data-view="nayttamo"] .nay-home-wp-swatch {
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid #000000;
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-home-wp-swatch.active {
+  box-shadow: 0 0 0 2px #FFFFFF;
+}
+
+html[data-view="nayttamo"] .nay-home-explore-peek {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px 22px 116px;
+}
+
+/* ==================== VIEW 1: INTERACTIVE GRAPH CANVAS ==================== */
+html[data-view="nayttamo"] .nay-chart-shell {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 500px;
+  padding: 52px 12px 64px;
+  background: var(--nay-bg);
+  user-select: none;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+html[data-view="nayttamo"] .nay-chart-shell.panning {
+  cursor: grabbing;
+}
+
+html[data-view="nayttamo"] .nay-chart-shell.organize-mode {
+  cursor: default;
+}
+
+html[data-view="nayttamo"] .nay-chart-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+html[data-view="nayttamo"] .nay-chart-shell.organize-mode .nay-chart-svg {
+  cursor: default;
+}
+
+html[data-view="nayttamo"] .nay-chart-svg.panning {
+  cursor: grabbing;
+}
+
+html[data-view="nayttamo"] .nay-floating-windows {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+html[data-view="nayttamo"] .nay-floating-windows.is-organize {
+  pointer-events: auto;
+  overflow-y: auto;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-win {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 108px;
+  background: #2C2C2A;
+  color: #FFFFFF;
+  border: 1.5px solid var(--cat-col, #000000);
+  border-radius: 6px;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+  will-change: transform;
+  transition: box-shadow 0.15s ease, opacity 0.18s ease;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-win:hover {
+  box-shadow: 0 0 0 2px rgba(250, 248, 243, 0.42), 0 14px 32px rgba(0, 0, 0, 0.72);
+  z-index: 30;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-win.is-selected {
+  box-shadow: 0 0 0 2.5px #FAF8F3, 0 16px 34px rgba(0, 0, 0, 0.78);
+  z-index: 32;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-win.is-dimmed {
+  opacity: 0.24;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-win.is-bg-dim {
+  opacity: 0.11 !important;
+  pointer-events: none !important;
+  z-index: 4 !important;
+  filter: grayscale(0.55);
+  box-shadow: none;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-win.is-row-card {
+  z-index: 24;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-win.is-row-card:hover {
+  z-index: 32;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-thumb {
+  width: 100%;
+  height: 58px;
+  display: block;
+  object-fit: cover;
+  background: #222220;
+  border-bottom: 1px solid #000000;
+  pointer-events: none;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-caption {
+  padding: 5px 7px 6px;
+  background: #2C2C2A;
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-tag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-tag.match {
+  background: #7A776F;
+  color: #FFFFFF;
+  border: 1px solid #C6C3BA;
+}
+
+html[data-view="nayttamo"] .nay-sub-node-tag.linked {
+  background: rgba(20, 20, 19, 0.88);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+html[data-view="nayttamo"] .nay-sub-cat-hub {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 26;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: transparent;
+  color: #FFFFFF;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+  transition: opacity 0.18s ease;
+}
+
+html[data-view="nayttamo"] .nay-sub-cat-hub.is-dimmed {
+  opacity: 0.25;
+}
+
+html[data-view="nayttamo"] .nay-sub-cat-hub:hover {
+  z-index: 31;
+}
+
+html[data-view="nayttamo"] .nay-sub-cat-hub:hover .nay-cat-orbs i,
+html[data-view="nayttamo"] .nay-sub-cat-hub.is-active .nay-cat-orbs i {
+  transform: scale(1.07);
+}
+
+html[data-view="nayttamo"] .nay-sub-cat-label {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+}
+
+html[data-view="nayttamo"] .nay-cat-orbs i {
+  background: var(--cat-col, #2E6BFF);
+  opacity: 1;
+}
+html[data-view="nayttamo"] .nay-cat-orbs i:nth-child(1) {
+  width: 38px; height: 38px;
+  left: -4px; top: calc(50% - 19px);
+}
+html[data-view="nayttamo"] .nay-cat-orbs i:nth-child(2) {
+  width: 30px; height: 30px;
+  left: 22%; top: calc(50% - 16px);
+}
+html[data-view="nayttamo"] .nay-cat-orbs i:nth-child(3) {
+  width: 34px; height: 34px;
+  left: 48%; top: calc(50% - 17px);
+}
+html[data-view="nayttamo"] .nay-cat-orbs i:nth-child(4) {
+  width: 28px; height: 28px;
+  right: -4px; top: calc(50% - 14px);
+}
+
+/* Graph Filter Bar */
+html[data-view="nayttamo"] .nay-graph-filter-bar {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--nay-glass);
+  border: 1px solid #000000;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--nay-glass-fg);
+}
+
+html[data-view="nayttamo"] .nay-gf-control {
+  background: transparent;
+  color: var(--nay-glass-fg);
+  border: none;
+  border-bottom: 1px solid #000000;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  height: 28px;
+  outline: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+html[data-view="nayttamo"] .nay-gf-control option {
+  background: #292724;
+  color: #FFFFFF;
+}
+
+html[data-view="nayttamo"][data-theme="light"] .nay-gf-control option {
+  background: #E3E0D9;
+  color: #141413;
+}
+
+html[data-view="nayttamo"] .nay-gf-date { font-size: 11px; }
+html[data-view="nayttamo"] .nay-gf-q { width: 170px; }
+html[data-view="nayttamo"] .nay-gf-q::placeholder { color: var(--nay-glass-fg); opacity: 0.78; }
+html[data-view="nayttamo"] .nay-gf-sep { font-size: 11px; font-weight: 700; color: var(--nay-glass-fg); }
+
+html[data-view="nayttamo"] .nay-gf-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--nay-glass-fg);
+  white-space: nowrap;
+}
+
+html[data-view="nayttamo"] .nay-gf-reset {
+  background: none;
+  border: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--nay-glass-fg);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-area-back-pill {
+  position: absolute;
+  top: 108px;
+  left: 14px;
+  z-index: 28;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  background: rgba(20, 20, 19, 0.84);
+  color: #FFFFFF;
+  border: 1px solid #000000;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-graph-list-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 110px;
+  z-index: 15;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--nay-fade-zero) 0%, var(--nay-fade-mid) 50%, var(--nay-fade-end) 100%);
+}
+
+html[data-view="nayttamo"] .nay-zoom-hint {
+  position: absolute;
+  left: 16px;
+  bottom: 66px;
+  z-index: 24;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--nay-muted);
+  background: var(--nay-glass);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #000000;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+/* Area Drawer below Graph */
+html[data-view="nayttamo"] .nay-area-drawer {
+  width: 100%;
+  padding: 28px max(22px, calc((100% - 936px) / 2)) 116px;
+  background: linear-gradient(180deg, var(--nay-fade-end) 0%, var(--nay-bg) 170px);
+}
+
+html[data-view="nayttamo"] .nay-area-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+html[data-view="nayttamo"] .nay-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--nay-line);
+  padding: 8px 0 12px;
+}
+
+html[data-view="nayttamo"] .nay-search {
+  flex: 1;
+  min-width: 180px;
+  padding: 8px 0;
+  border: none;
+  background: transparent;
+  color: var(--nay-fg);
+  font: inherit;
+  outline: none;
+}
+
+html[data-view="nayttamo"] .nay-search::placeholder {
+  color: var(--nay-muted);
+  opacity: 0.78;
+}
+
+html[data-view="nayttamo"] .nay-item {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--nay-line);
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-item.highlighted {
+  background: var(--nay-hi-bg);
+  padding-left: 12px;
+  padding-right: 12px;
+  margin-left: -12px;
+  margin-right: -12px;
+  border-radius: 10px;
+}
+
+html[data-view="nayttamo"] .nay-item-photo {
+  width: 172px;
+  height: 102px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #000000;
+  flex-shrink: 0;
+  background: #1B1A18;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+html[data-view="nayttamo"] .nay-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+html[data-view="nayttamo"] .nay-meta {
+  font-size: 12px;
+  color: var(--nay-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html[data-view="nayttamo"] .nay-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1.5px solid #111110;
+  flex-shrink: 0;
+}
+
+html[data-view="nayttamo"] .nay-pot-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--nay-badge-fg);
+}
+
+html[data-view="nayttamo"] .nay-title {
+  font-family: var(--font-heading);
+  font-size: 21px;
+  font-weight: 500;
+  margin: 2px 0;
+  line-height: 1.25;
+  color: var(--nay-title-fg);
+}
+
+html[data-view="nayttamo"] .nay-summary {
+  margin: 0 0 8px;
+  color: var(--nay-summary-fg);
+  font-size: 15px;
+  line-height: 1.48;
+}
+
+html[data-view="nayttamo"] .nay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Neon Twin-Orb Sort / Filter Buttons */
+html[data-view="nayttamo"] .nay-sort-group {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+}
+
+html[data-view="nayttamo"] .nay-sort-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--nay-muted);
+  font-weight: 700;
+}
+
+html[data-view="nayttamo"] .nay-sort-btn {
+  position: relative;
+  isolation: isolate;
+  padding: 6px 13px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+html[data-view="nayttamo"] .nay-sort-btn.orb-1 { --btn-col: #2E6BFF; color: #FFFFFF; }
+html[data-view="nayttamo"] .nay-sort-btn.orb-2 { --btn-col: #FF551A; color: #FFFFFF; }
+html[data-view="nayttamo"] .nay-sort-btn.orb-3 { --btn-col: #FF2E9F; color: #FFFFFF; }
+html[data-view="nayttamo"] .nay-sort-btn.orb-4 { --btn-col: #FFF000; color: #1E1D1B; }
+html[data-view="nayttamo"] .nay-sort-btn.orb-5 { --btn-col: #B84DFF; color: #FFFFFF; }
+html[data-view="nayttamo"] .nay-sort-btn.orb-6 { --btn-col: #00FFB8; color: #1E1D1B; }
+
+html[data-view="nayttamo"] .nay-sort-btn::before,
+html[data-view="nayttamo"] .nay-sort-btn::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--btn-col, #2E6BFF);
+  transition: transform 0.2s ease;
+}
+
+html[data-view="nayttamo"] .nay-sort-btn::before {
+  width: 34px; height: 34px;
+  left: -3px; top: calc(50% - 17px);
+}
+
+html[data-view="nayttamo"] .nay-sort-btn::after {
+  width: 26px; height: 26px;
+  right: -3px; top: calc(50% - 13px);
+}
+
+html[data-view="nayttamo"] .nay-sort-btn:hover::before,
+html[data-view="nayttamo"] .nay-sort-btn.active::before,
+html[data-view="nayttamo"] .nay-sort-btn:hover::after,
+html[data-view="nayttamo"] .nay-sort-btn.active::after {
+  transform: scale(1.09);
+}
+
+html[data-view="nayttamo"] .nay-sort-btn.active {
+  outline: 2px solid var(--nay-fg);
+  outline-offset: 2px;
+}
+
+/* ==================== VIEW 2: EXPLORE STREAM ==================== */
+html[data-view="nayttamo"] .nay-explore-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 22px;
+}
+
+html[data-view="nayttamo"] .nay-explore-stream {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+html[data-view="nayttamo"] .nay-explore-card {
+  border: 1px solid #000000;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--nay-spotlight-bg);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+html[data-view="nayttamo"] .nay-explore-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.42);
+}
+
+html[data-view="nayttamo"] .nay-explore-hero {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 800 / 420;
+  object-fit: cover;
+  display: block;
+  background: #1B1A18;
+  border-bottom: 1px solid #000000;
+}
+
+html[data-view="nayttamo"] .nay-explore-body {
+  padding: 15px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-view="nayttamo"] .nay-explore-suggest {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--nay-save-fg);
+}
+
+html[data-view="nayttamo"] .nay-explore-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nay-line);
+}
+
+html[data-view="nayttamo"] .nay-exp-btn {
+  padding: 7px 13px;
+  border-radius: 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid #000000;
+  color: var(--nay-fg);
+  background: transparent;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+html[data-view="nayttamo"] .nay-exp-btn.primary {
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.28);
+}
+
+html[data-view="nayttamo"] .nay-exp-btn.saved-on {
+  background: #00E5B0;
+  color: #111110;
+  border-color: #111110;
+}
+
+html[data-view="nayttamo"] .nay-exp-btn.ml-auto {
+  margin-left: auto;
+}
+
+/* ==================== VIEW 3: DAILY TO-DO LIST ==================== */
+html[data-view="nayttamo"] .nay-todo-card {
+  border: 1px solid #000000;
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--nay-spotlight-bg);
+}
+
+html[data-view="nayttamo"] .nay-todo-progress-track {
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--nay-line);
+  overflow: hidden;
+  margin: 12px 0 18px;
+}
+
+html[data-view="nayttamo"] .nay-todo-progress-fill {
+  height: 100%;
+  background: var(--nay-fg);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+html[data-view="nayttamo"] .nay-todo-add-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+html[data-view="nayttamo"] .nay-todo-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #000000;
+  background: var(--nay-bg);
+  color: var(--nay-fg);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+html[data-view="nayttamo"] .nay-todo-add-btn {
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--nay-accent-bg);
+  color: var(--nay-accent-fg);
+  border: 1px solid #000000;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+html[data-view="nayttamo"] .nay-todo-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+html[data-view="nayttamo"] .nay-todo-stat-box {
+  border: 1px solid var(--nay-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--nay-bg);
+}
+
+html[data-view="nayttamo"] .nay-todo-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--nay-muted);
+  margin: 18px 0 8px;
+}
+
+html[data-view="nayttamo"] .nay-todo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--nay-line);
+  border-radius: 10px;
+}
+
+html[data-view="nayttamo"] .nay-todo-row:hover {
+  background: var(--nay-hi-bg);
+}
+
+html[data-view="nayttamo"] .nay-todo-check {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 1px solid #000000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--nay-accent-fg);
+  background: transparent;
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-todo-check.checked {
+  background: var(--nay-accent-bg);
+}
+
+html[data-view="nayttamo"] .nay-todo-row.is-done .nay-todo-title {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+html[data-view="nayttamo"] .nay-todo-title {
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--nay-title-fg);
+  margin-top: 2px;
+}
+
+/* ==================== VIEW 4: CALENDAR ==================== */
+html[data-view="nayttamo"] .nay-cal-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 16px;
+}
+
+html[data-view="nayttamo"] .nay-cal-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+html[data-view="nayttamo"] .nay-cal-grid-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+}
+
+html[data-view="nayttamo"] .nay-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(96px, 1fr));
+  border-top: 1px solid #000000;
+  border-left: 1px solid #000000;
+  border-radius: 14px;
+  overflow: hidden;
+  min-width: 672px;
+}
+
+html[data-view="nayttamo"] .nay-cal-dow {
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--nay-muted);
+  background: var(--nay-sort-bg);
+  border-right: 1px solid #000000;
+  border-bottom: 1px solid #000000;
+}
+
+html[data-view="nayttamo"] .nay-cal-cell {
+  min-height: 104px;
+  padding: 7px;
+  border-right: 1px solid #000000;
+  border-bottom: 1px solid #000000;
+  background: var(--nay-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-cal-cell:hover {
+  background: var(--nay-hi-bg);
+}
+
+html[data-view="nayttamo"] .nay-cal-cell.is-today {
+  background: var(--nay-hi-bg);
+  box-shadow: inset 0 0 0 1.5px var(--nay-fg);
+}
+
+html[data-view="nayttamo"] .nay-cal-cell.is-out-month {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+html[data-view="nayttamo"] .nay-cal-day-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--nay-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+html[data-view="nayttamo"] .nay-cal-today-pill {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--nay-fg);
+  color: var(--nay-bg);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+html[data-view="nayttamo"] .nay-cal-chip {
+  width: 100%;
+  text-align: left;
+  padding: 3px 6px;
+  border-radius: 3px;
+  border: 1px solid #000000;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+html[data-view="nayttamo"] .nay-cal-more {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--nay-muted);
+  padding: 2px 2px 0;
+}
+
+/* Day Briefing Modal */
+html[data-view="nayttamo"] .nay-day-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(0, 0, 0, 0.66);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+html[data-view="nayttamo"] .nay-day-modal {
+  width: 100%;
+  max-width: 620px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--nay-bg);
+  color: var(--nay-fg);
+  border: 1px solid #000000;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+}
+
+html[data-view="nayttamo"] .nay-day-head {
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--nay-line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+html[data-view="nayttamo"] .nay-day-scroll {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+html[data-view="nayttamo"] .nay-day-card {
+  border: 1px solid #000000;
+  border-radius: 12px;
+  padding: 13px 14px;
+  background: var(--nay-spotlight-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ==================== VIEW 5: SETTINGS PANEL ==================== */
+html[data-view="nayttamo"] .nay-settings-panel {
+  border: 1px solid #000000;
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--nay-spotlight-bg);
+  margin-bottom: 16px;
+}
+
+html[data-view="nayttamo"] .nay-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+html[data-view="nayttamo"] .nay-stat-tile {
+  border: 1px solid var(--nay-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--nay-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html[data-view="nayttamo"] .nay-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--nay-line);
+}
+
+html[data-view="nayttamo"] .nay-settings-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #000000;
+  background: var(--nay-bg);
+  color: var(--nay-fg);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+}
+
+/* Tooltip */
+html[data-view="nayttamo"] .nay-tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 960;
+  background: #1C1B19;
+  color: #FFFFFF;
+  border: 1px solid #000000;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  max-width: 280px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+}
+
+html[data-view="nayttamo"] .nay-empty {
+  padding: 36px 12px;
+  text-align: center;
+  color: var(--nay-muted);
+}
+
+html[data-view="nayttamo"] .nay-kicker {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--nay-muted);
+  font-weight: 700;
+}
+
+/* ==================== RESPONSIVE MOBILE (390x844 safe) ==================== */
+@media (max-width: 767px) {
+  html[data-view="nayttamo"] .nay-header {
+    padding: 8px 8px 6px;
+    gap: 6px;
+    background: linear-gradient(180deg, var(--nay-bg) 0%, transparent 100%);
+  }
+
+  html[data-view="nayttamo"] .nay-top-nav {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 2px;
+  }
+
+  html[data-view="nayttamo"] .nay-top-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-view="nayttamo"] .nay-top-nav-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  html[data-view="nayttamo"] .nay-page-orbs i:nth-child(1) { width: 26px; height: 26px; top: calc(50% - 13px); }
+  html[data-view="nayttamo"] .nay-page-orbs i:nth-child(2) { width: 24px; height: 24px; top: calc(50% - 12px); }
+  html[data-view="nayttamo"] .nay-page-orbs i:nth-child(3) { width: 24px; height: 24px; top: calc(50% - 12px); }
+
+  html[data-view="nayttamo"] .nay-global-search-input {
+    width: 82px;
+  }
+
+  html[data-view="nayttamo"] .nay-global-search-input:focus,
+  html[data-view="nayttamo"] .nay-global-search-wrap.has-query .nay-global-search-input {
+    width: 110px;
+  }
+
+  html[data-view="nayttamo"] .nay-chart-shell {
+    padding: 96px 4px 120px;
+  }
+
+  html[data-view="nayttamo"] .nay-graph-filter-bar {
+    top: 96px;
+    max-width: calc(100% - 14px);
+    padding: 5px 8px;
+    gap: 4px;
+  }
+
+  html[data-view="nayttamo"] .nay-gf-date {
+    width: 106px;
+    font-size: 10px;
+    padding: 3px 4px;
+  }
+
+  html[data-view="nayttamo"] .nay-gf-q {
+    width: 120px;
+  }
+
+  html[data-view="nayttamo"] .nay-area-back-pill {
+    top: 172px;
+    left: 8px;
+    font-size: 11px;
+    padding: 5px 9px;
+  }
+
+  html[data-view="nayttamo"] .nay-zoom-hint {
+    display: none;
+  }
+
+  html[data-view="nayttamo"] .nay-home-wp-dock {
+    right: 12px;
+    bottom: 124px;
+  }
+
+  html[data-view="nayttamo"] .nay-home-hero {
+    padding: 112px 16px 140px;
+  }
+
+  html[data-view="nayttamo"] .nay-view-pane {
+    padding: 108px 14px 140px;
+  }
+
+  html[data-view="nayttamo"] .nay-item {
+    flex-direction: column;
+  }
+
+  html[data-view="nayttamo"] .nay-item-photo {
+    width: 100%;
+    height: 160px;
+  }
+
+  html[data-view="nayttamo"] .nay-exp-btn.ml-auto {
+    margin-left: 0;
+  }
+
+  html[data-view="nayttamo"] .nay-sub-node-win {
+    width: 88px;
+  }
+
+  html[data-view="nayttamo"] .nay-sub-node-thumb {
+    height: 46px;
+  }
+}
