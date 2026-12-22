@@ -15,6 +15,13 @@ import {
 import { applyThemeAndWallpaper } from "../core/state.js";
 
 const CITIES = ["", "Helsinki", "Espoo", "Vantaa", "Online"];
+const VIBE_PILLS = [
+  { id: "curated", label: "Curated" },
+  { id: "students", label: "Students", audience: "students" },
+  { id: "free-food", label: "Free food & perks", tag: "free-food" },
+  { id: "live-music", label: "Live music", tag: "music-culture" },
+  { id: "all", label: "All (incl. family/seniors)", include_niche: true },
+];
 
 function xmlEsc(s) {
   return String(s ?? "")
@@ -100,6 +107,7 @@ export function mount(rootEl, store, modals) {
   let monthYm = todayIso.slice(0, 7);
   let cityFilter = "";
   let priceFilter = "all"; // all | free | paid
+  let vibeFilter = "curated";
   let sortBy = "time"; // time | price_asc | price_desc | location
   let queryText = "";
   let loading = true;
@@ -193,6 +201,7 @@ export function mount(rootEl, store, modals) {
     errorMsg = "";
     renderContent();
     const [dateFrom, dateTo] = currentDateBounds();
+    const vibe = VIBE_PILLS.find((v) => v.id === vibeFilter) || VIBE_PILLS[0];
     try {
       const res = await listItems(
         {
@@ -202,6 +211,9 @@ export function mount(rootEl, store, modals) {
           collapse_series: false,
           limit: 200,
           sort: "date",
+          ...(vibe.audience ? { audience: vibe.audience } : {}),
+          ...(vibe.tag ? { tag: vibe.tag } : {}),
+          ...(vibe.include_niche ? { include_niche: true } : {}),
         },
         store.token()
       );
@@ -406,6 +418,28 @@ export function mount(rootEl, store, modals) {
     ]);
   }
 
+  function buildVibeStrip() {
+    return el(
+      "div",
+      { className: "mn-vibe-strip", role: "group", "aria-label": "Event audience and perks" },
+      VIBE_PILLS.map((v) =>
+        el(
+          "button",
+          {
+            type: "button",
+            className: `mn-pill-btn${vibeFilter === v.id ? " active" : ""}`,
+            "aria-pressed": vibeFilter === v.id ? "true" : "false",
+            onclick: () => {
+              vibeFilter = v.id;
+              loadRange();
+            },
+          },
+          v.label
+        )
+      )
+    );
+  }
+
   function renderWeekView(list) {
     const cols = [];
     for (let i = 0; i < 7; i++) {
@@ -439,6 +473,7 @@ export function mount(rootEl, store, modals) {
             dayItems.length
               ? dayItems.slice(0, 14).map((it) => {
                   const isFree = it.is_free === true;
+                  const hasFreeFood = Array.isArray(it.tags) && it.tags.includes("free-food");
                   return el(
                     "article",
                     {
@@ -458,6 +493,7 @@ export function mount(rootEl, store, modals) {
                         it.event_time ? el("div", { className: "mn-ev-time" }, it.event_time) : null,
                         el("div", { className: "mn-ev-title" }, it.title),
                         el("div", { className: "mn-ev-loc" }, formatLocation(it) || it.organization || "Helsinki"),
+                        hasFreeFood ? el("span", { className: "mn-perk-badge" }, "Free food") : null,
                       ].filter(Boolean)),
                     ]
                   );
@@ -480,6 +516,7 @@ export function mount(rootEl, store, modals) {
       { className: "mn-day-list" },
       dayItems.map((it) => {
         const isFree = it.is_free === true;
+        const hasFreeFood = Array.isArray(it.tags) && it.tags.includes("free-food");
         const isSaved = store.state.savedIds.has(it.id);
         const ext = safeExternalUrl(it.action_link);
         const sum = pickSummary(it, store.state.profile.preferred_languages);
@@ -495,6 +532,7 @@ export function mount(rootEl, store, modals) {
               formatLocation(it) || it.organization || "Helsinki",
             ]),
             el("h3", { className: "mn-agenda-title" }, it.title),
+            hasFreeFood ? el("span", { className: "mn-perk-badge" }, "Free food") : null,
             sum ? el("p", { className: "mn-agenda-summary" }, sum) : null,
             el(
               "div",
@@ -640,7 +678,7 @@ export function mount(rootEl, store, modals) {
       ? renderMonthView(list)
       : renderWeekView(list);
 
-    mainEl.replaceChildren(toolbar, status, body);
+    mainEl.replaceChildren(toolbar, buildVibeStrip(), status, body);
   }
 
   const unsub = store.subscribe((_s, reason) => {

@@ -51,6 +51,9 @@ export function listItems(
     is_remote,
     lang,
     tag,
+    audience,
+    include_niche,
+    personalized,
     date_from,
     date_to,
     timeframe,
@@ -76,6 +79,9 @@ export function listItems(
   if (is_remote) params.set("is_remote", "true");
   if (lang) params.set("lang", lang);
   if (tag) params.set("tag", tag);
+  if (audience) params.set("audience", audience);
+  if (include_niche === true) params.set("include_niche", "true");
+  if (personalized === false) params.set("personalized", "false");
   if (date_from) params.set("date_from", date_from);
   if (date_to) params.set("date_to", date_to);
   if (timeframe) params.set("timeframe", timeframe);

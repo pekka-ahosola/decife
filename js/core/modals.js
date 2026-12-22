@@ -618,13 +618,14 @@ export function createModals(store) {
     const INTEREST_CHIPS = [
       ["ai-tech", "AI & Tech"],
       ["startup-vc", "Startups"],
-      ["culture-music", "Music & Culture"],
+      ["music-culture", "Music & Culture"],
       ["career-internship", "Internships"],
       ["design-art", "Design & Art"],
-      ["sports-wellness", "Sports & Wellness"],
+      ["sports-outdoors", "Sports & Wellness"],
       ["finance-business", "Finance"],
       ["family-kids", "Family & Kids"],
       ["discounts", "Deals & Discounts"],
+      ["free-food", "Free Food & Perks"],
       ["food-drink", "Food & Drink"],
     ];
 
