@@ -96,13 +96,66 @@ export function parseDealPricing(item) {
   return { salePrice, regularPrice, discountPct, savingsEur, hasComparison };
 }
 
+const STORE_DOMAIN_MAP = {
+  "store.steampowered.com": "Steam",
+  "store.epicgames.com": "Epic Games",
+  "verkkokauppa.com": "Verkkokauppa.com",
+  "gigantti.fi": "Gigantti",
+  "jimms.fi": "Jimm's",
+  "power.fi": "Power",
+  "k-auto.fi": "K-Lataus",
+  "offerilla.com": "Offerilla",
+  "store.ubisoft.com": "Ubisoft Store",
+  "telia.fi": "Telia",
+  "elisa.fi": "Elisa",
+  "dna.fi": "DNA",
+  "amazon.de": "Amazon.de",
+  "proshop.fi": "Proshop",
+  "multitronic.fi": "Multitronic",
+  "datatronic.fi": "Datatronic",
+  "tokmanni.fi": "Tokmanni",
+  "motonet.fi": "Motonet",
+  "prisma.fi": "Prisma",
+  "lidl.fi": "Lidl",
+  "ikea.com": "IKEA",
+  "xxl.fi": "XXL",
+  "zalando.fi": "Zalando",
+  "gog.com": "GOG",
+};
+
+function cleanStoreName(item) {
+  const org = String(item.organization || "").trim();
+  const link = String(item.action_link || "").trim();
+  let host = "";
+  try {
+    host = new URL(link).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    host = "";
+  }
+  if (host && STORE_DOMAIN_MAP[host]) return STORE_DOMAIN_MAP[host];
+  for (const [dom, label] of Object.entries(STORE_DOMAIN_MAP)) {
+    if (host && host.endsWith("." + dom)) return label;
+  }
+  if (org && !/^(online retailer|techbbs deal|hinta\.fi|hinta)$/i.test(org)) {
+    const low = org.toLowerCase().replace(/^www\./, "");
+    if (STORE_DOMAIN_MAP[low]) return STORE_DOMAIN_MAP[low];
+    return org;
+  }
+  if (host && !host.includes("hinta.fi") && !host.includes("io-tech.fi")) {
+    const base = host.split(".")[0];
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  }
+  return item.source_attribution || "Store";
+}
+
 function classifyProduct(item) {
   const hay = `${item.title || ""} ${item.summary_en || item.summary || ""} ${(item.tags || []).join(" ")}`.toLowerCase();
-  if (/\b(steam|ps5|ps4|xbox|nintendo|switch|game|peli|crimson|spyro)\b/.test(hay)) return "Gaming";
-  if (/\b(airpods|headphone|kuuloke|tv|televisio|monitor|näyttö|speaker|kaiutin|oled|hisense|lg\s*45|soundbar)\b/.test(hay)) return "Audio & TV";
-  if (/\b(coffee|kahvi|juhla|cola|pepsi|sprite|fanta|juoma|drink|candy|makeis|food|ruoka|s-market|k-market|prisma|lidl|chocolate|suklaa)\b/.test(hay)) return "Food & Drinks";
-  if (/\b(laptop|lenovo|gpu|ssd|ram|memory|ddr|galaxy|iphone|phone|puhelin|power\s*bank|varavirtalähde|lataus|wallbox|klevv|usb|pc)\b/.test(hay)) return "Tech & PC";
-  if (/\b(shaver|partakone|remington|lamp|valo|chair|tuoli|clean|pesu|tokmanni|motonet|home|koti|kitchen|keittiö)\b/.test(hay)) return "Home & Everyday";
+  if (/\b(yume|toy|lelu|lego|plush|pehmolelu|figure|figuuri|board\s*game|lautapeli)\b/.test(hay)) return "Home & Everyday";
+  if (/\b(steam|epic\s*games|ps5|ps4|xbox|nintendo|switch|game|peli|dlc|controller|ohjain|gamepad|vr|crimson|spyro|it\s*takes\s*two|ubisoft|ea\s*sports|cyberpunk|rpg|sunset\s*edition|remastered)\b/.test(hay)) return "Gaming";
+  if (/\b(airpods|headphone|earbud|kuuloke|jbl|bose|sennheiser|sony\s*(?:wh|wf)|tv|televisio|monitor|näyttö|speaker|kaiutin|oled|qled|hisense|lg\s*45|soundbar|microphone|mikrofoni|dac|amplifier|vahvistin)\b/.test(hay)) return "Audio & TV";
+  if (/\b(coffee|kahvi|juhla|cola|pepsi|sprite|fanta|dr\s*pepper|juoma|drink|energy|monster|red\s*bull|candy|makeis|food|ruoka|protein|proteiini|s-market|k-market|k-citymarket|k-supermarket|prisma|lidl|chocolate|suklaa|tölkki|6-pack|karkki)\b/.test(hay)) return "Food & Drinks";
+  if (/\b(laptop|kannettava|lenovo|thinkpad|macbook|gpu|rtx|radeon|ssd|nvme|ram|memory|muisti|ddr4|ddr5|g\.skill|kingston|crucial|corsair|seasonic|psu|virtalähde|motherboard|emolevy|asus|msi|gigabyte|asrock|cpu|ryzen|intel|mouse|hiiri|keyboard|näppäimistö|logitech|razer|steelseries|turtle\s*beach|reolink|camera|kamera|router|reititin|wifi|mesh|nas|galaxy|iphone|pixel|oneplus|phone|puhelin|tablet|ipad|watch\d*|älykello|power\s*bank|varavirtalähde|lataus|wallbox|klevv|usb|thunderbolt|dock|software|lifetime|vpn|windows|linux|macos|pc|tulostin|printer)\b/.test(hay)) return "Tech & PC";
+  if (/\b(shaver|partakone|remington|philips|braun|lamp|valo|chair|tuoli|desk|pöytä|vacuum|imuri|roborock|dyson|clean|pesu|autopesu|wash|tokmanni|motonet|ikea|home|koti|kitchen|keittiö|airfryer|kahvinkeitin|espresso|mattress|patja|reppu|backpack|vaate|takki|kengät|shoes)\b/.test(hay)) return "Home & Everyday";
   return "Other";
 }
 
@@ -150,13 +203,13 @@ export function mount(rootEl, store, modals) {
     el("div", { className: "al-container al-header-inner" }, [
       el("div", { className: "al-brand-wrap" }, [
         el("span", { className: "al-brand" }, "alehaukka"),
-        el("span", { className: "al-tagline" }, "Tarjoukset & hintavertailu"),
+        el("span", { className: "al-tagline" }, "Verified Deals & Price Drops · Finland"),
       ]),
       el("div", { className: "al-header-right" }, [searchInp, themeBtn, authBtn]),
     ]),
   ]);
 
-  const footerEl = el("footer", { className: "spinoff-footer" }, [
+  const footerEl = el("footer", { className: "spinoff-footer", "aria-label": "Powered by Decife" }, [
     el("span", {}, "Powered by"),
     ...renderLogoImg("ale-powered-logo", 84, 19),
   ]);
@@ -225,7 +278,7 @@ export function mount(rootEl, store, modals) {
         if (dropFilter === "40" && (pricing.discountPct === null || pricing.discountPct < 40)) return false;
 
         if (q) {
-          const hay = `${raw.title || ""} ${raw.organization || ""} ${raw.source_attribution || ""} ${raw.summary_en || raw.summary || ""} ${productCat}`.toLowerCase();
+          const hay = `${raw.title || ""} ${cleanStoreName(raw)} ${raw.organization || ""} ${raw.source_attribution || ""} ${raw.summary_en || raw.summary || ""} ${productCat}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -427,7 +480,7 @@ export function mount(rootEl, store, modals) {
                   "div",
                   { className: "al-meta" },
                   [
-                    raw.organization || raw.source_attribution,
+                    cleanStoreName(raw),
                     raw.expires_at ? `Ends ${formatShortDate(raw.expires_at.slice(0, 10))}` : "",
                   ]
                     .filter(Boolean)

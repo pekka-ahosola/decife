@@ -1,22 +1,22 @@
 // Decife Public Beta v0.1 — Multi-View Shell Entrypoint
 
-import { createModals } from "./core/modals.js?v=11";
-import { VIEW_IDS, createStore } from "./core/state.js?v=11";
-import { mountSwitcher } from "./core/switcher.js?v=11";
-import { initTelemetry, track } from "./telemetry.js?v=11";
+import { createModals } from "./core/modals.js?v=12";
+import { VIEW_IDS, createStore } from "./core/state.js?v=12";
+import { mountSwitcher } from "./core/switcher.js?v=12";
+import { initTelemetry, track } from "./telemetry.js?v=12";
 
 const VIEW_LOADERS = {
-  current: () => import("./views/current.js?v=11"),
-  google: () => import("./views/google.js?v=11"),
-  mvp: () => import("./views/mvp.js?v=11"),
-  broadsheet: () => import("./views/broadsheet.js?v=11"),
-  radar: () => import("./views/radar.js?v=11"),
-  pulse: () => import("./views/pulse.js?v=11"),
-  nayttamo: () => import("./views/nayttamo.js?v=11"),
-  menoo: () => import("./views/menoo.js?v=11"),
-  duunio: () => import("./views/duunio.js?v=11"),
-  alehaukka: () => import("./views/alehaukka.js?v=11"),
-  tuore: () => import("./views/tuore.js?v=11"),
+  current: () => import("./views/current.js?v=12"),
+  google: () => import("./views/google.js?v=12"),
+  mvp: () => import("./views/mvp.js?v=12"),
+  broadsheet: () => import("./views/broadsheet.js?v=12"),
+  radar: () => import("./views/radar.js?v=12"),
+  pulse: () => import("./views/pulse.js?v=12"),
+  nayttamo: () => import("./views/nayttamo.js?v=12"),
+  menoo: () => import("./views/menoo.js?v=12"),
+  duunio: () => import("./views/duunio.js?v=12"),
+  alehaukka: () => import("./views/alehaukka.js?v=12"),
+  tuore: () => import("./views/tuore.js?v=12"),
 };
 
 const store = createStore();
@@ -35,7 +35,7 @@ let currentUnmount = null;
 let mountSeq = 0;
 
 function ensureViewCss(viewId) {
-  const href = `/styles/views/${viewId}.css?v=11`;
+  const href = `/styles/views/${viewId}.css?v=12`;
   if (viewSheet && viewSheet.getAttribute("href") !== href) {
     viewSheet.setAttribute("href", href);
   }

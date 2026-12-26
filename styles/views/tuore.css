@@ -63,7 +63,7 @@ html[data-view="tuore"] .tu-header {
   top: 0;
   z-index: 40;
   background: var(--surface);
-  border-bottom: 2px solid var(--text);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 html[data-view="tuore"] .tu-header-inner {

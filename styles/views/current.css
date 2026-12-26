@@ -467,7 +467,8 @@ html[data-view="current"] .cur-filter-chip {
 html[data-view="current"] .cur-feed-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 18px;
+  align-items: start;
 }
 
 html[data-view="current"] .cur-card {
@@ -504,7 +505,8 @@ html[data-view="current"][data-wallpaper="custom"] .cur-live-pill {
 /* Card Media */
 html[data-view="current"] .cur-card-media {
   position: relative;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
+  max-height: 185px;
   width: 100%;
   overflow: hidden;
   background: var(--surface-elevated);
@@ -1232,17 +1234,29 @@ html[data-view="current"] .cur-sheet-count {
   }
 
   html[data-view="current"] .cur-main {
-    padding: 16px 14px 28px;
+    padding: 10px 12px 24px;
   }
 
   html[data-view="current"] .cur-hero {
     flex-direction: column;
     align-items: flex-start;
+    gap: 8px;
+    padding: 2px 0 10px;
+    margin-bottom: 10px;
+  }
+
+  html[data-view="current"] .cur-hero-greeting-line {
+    font-size: 16px;
+  }
+
+  html[data-view="current"] .cur-toolbar {
+    gap: 8px;
+    margin-bottom: 10px;
   }
 
   html[data-view="current"] .cur-feed-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
   html[data-view="current"] .cur-cal-cell {

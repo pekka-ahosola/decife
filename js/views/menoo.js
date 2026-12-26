@@ -1,7 +1,7 @@
 // Spin-Off 1: Menoo — Visual Events Calendar (EVENT only)
 // Independent brand shell with "Powered by Decife" footer.
 
-import { getIcsUrl, listItems } from "../api.js?v=11";
+import { getIcsUrl, listItems } from "../api.js?v=12";
 import {
   addDaysIso,
   el,
@@ -11,8 +11,8 @@ import {
   pickSummary,
   renderLogoImg,
   safeExternalUrl,
-} from "../core/format.js?v=11";
-import { applyThemeAndWallpaper } from "../core/state.js?v=11";
+} from "../core/format.js?v=12";
+import { applyThemeAndWallpaper } from "../core/state.js?v=12";
 
 const CITIES = ["", "Helsinki", "Espoo", "Vantaa", "Online"];
 const VIBE_PILLS = [
@@ -58,16 +58,134 @@ function parsePriceValue(item) {
   return 999998;
 }
 
+function daysBetweenIso(startIso, endIso) {
+  const a = Date.parse(`${String(startIso || "").slice(0, 10)}T12:00:00Z`);
+  const b = Date.parse(`${String(endIso || "").slice(0, 10)}T12:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return Math.round((b - a) / 86400000);
+}
+
+function isMultiDayOngoing(item) {
+  if (!item || !item.event_date || !item.event_end_date) return false;
+  return daysBetweenIso(item.event_date, item.event_end_date) >= 2;
+}
+
+function normalizeEventKey(title) {
+  return String(title || "")
+    .toLowerCase()
+    .replace(/\u00ad/g, "")
+    .replace(/\b(?:kävelykierros|walking\s+tour|opastus|guided\s+tour|tour|kierros|in\s+english|in\s+finnish|suomeksi|englanniksi|auf\s+deutsch|ruotsiksi|på\s+svenska)\b/g, " ")
+    .replace(/[^a-zåäö0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function dedupeSameDayEvents(items) {
+  const kept = [];
+  const keptKeys = [];
+  for (const it of items) {
+    const norm = normalizeEventKey(it.title);
+    const words = new Set(norm.split(" ").filter((w) => w.length >= 3 || /^\d+$/.test(w)));
+    const org = String(it.organization || "").toLowerCase().trim();
+    const venue = String(it.location_venue || "").toLowerCase().trim();
+    let dupOf = -1;
+    for (let i = 0; i < kept.length; i++) {
+      const k = keptKeys[i];
+      const sameHost = (org && k.org && org === k.org) || (venue && k.venue && venue === k.venue);
+      if (norm && norm === k.norm && (sameHost || it.event_time === kept[i].event_time)) {
+        dupOf = i;
+        break;
+      }
+      if (sameHost && words.size >= 2 && k.words.size >= 2) {
+        let inter = 0;
+        for (const w of words) if (k.words.has(w)) inter++;
+        const coeff = inter / Math.min(words.size, k.words.size);
+        if (inter >= 2 && coeff >= 0.75) {
+          dupOf = i;
+          break;
+        }
+      }
+    }
+    if (dupOf !== -1) {
+      const existing = kept[dupOf];
+      const langs = new Set(
+        [existing._langs || existing.language, it.language]
+          .flatMap((x) => (Array.isArray(x) ? x : [x]))
+          .filter(Boolean)
+          .map((x) => String(x).toUpperCase())
+      );
+      existing._langs = [...langs];
+      continue;
+    }
+    const copy = { ...it, _langs: it.language ? [String(it.language).toUpperCase()] : [] };
+    kept.push(copy);
+    keptKeys.push({ norm, words, org, venue });
+  }
+  return kept;
+}
+
+function fmtNum(n) {
+  const val = Number(n);
+  if (!Number.isFinite(val)) return "";
+  return Number.isInteger(val) ? String(val) : val.toFixed(2).replace(/\.00$/, "");
+}
+
 function formatPriceLabel(item) {
   if (item.is_free === true) return "Free";
-  const p = String(formatPrice(item) || "").replace(/\s+/g, " ").trim();
-  if (!p) return "Ticketed";
-  if (p.length <= 20) return p;
-  const euroMatch = p.match(/^(\d+(?:[.,]\d+)?\s*€)\s*\+/);
-  if (euroMatch) return `${euroMatch[1]}+`;
-  const leadEuro = p.match(/^(\d+(?:[.,]\d+)?\s*€)\b/);
-  if (leadEuro) return `From ${leadEuro[1]}`;
-  return `${p.slice(0, 18).trimEnd()}…`;
+  const raw = String(formatPrice(item) || item.price_or_salary || "").replace(/\s+/g, " ").trim();
+  if (!raw) return "Ticketed";
+  const low = raw.toLowerCase();
+  if (/^(free|maksuton|ilmainen|vapaa\s*pääsy)\b/.test(low)) return "Free";
+  if (/^(ticketed|paid)\b/.test(low)) return "Ticketed";
+
+  // Match explicit range: "€5.00 - €19.90", "5-20€", or bare "0-23"
+  const rangeM = raw.match(/^(?:€\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€\s*)?[-–]\s*(?:€\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)?$/i);
+  if (rangeM) {
+    const lo = parseFloat(rangeM[1].replace(",", "."));
+    const hi = parseFloat(rangeM[2].replace(",", "."));
+    if (Number.isFinite(lo) && Number.isFinite(hi)) {
+      if (lo === 0 && hi === 0) return "Free";
+      if (lo === 0) return `Free–€${fmtNum(hi)}`;
+      if (lo === hi) return `€${fmtNum(lo)}`;
+      return `€${fmtNum(Math.min(lo, hi))}–${fmtNum(Math.max(lo, hi))}`;
+    }
+  }
+
+  // Match slash-separated prices like "35/32/10€ (children...)"
+  const slashM = raw.match(/^(\d+(?:[.,]\d{1,2})?)(?:\s*\/\s*(\d+(?:[.,]\d{1,2})?))+\s*(?:€|eur)/i);
+  if (slashM) {
+    const nums = raw
+      .split(/\s*\(/)[0]
+      .replace(/[€a-zA-Z\s]/g, "")
+      .split("/")
+      .map((s) => parseFloat(s.replace(",", ".")))
+      .filter((n) => Number.isFinite(n) && n >= 0);
+    if (nums.length >= 2) {
+      const minP = Math.min(...nums);
+      const maxP = Math.max(...nums);
+      return minP === 0 ? `Free–€${fmtNum(maxP)}` : `€${fmtNum(minP)}–${fmtNum(maxP)}`;
+    }
+  }
+
+  // Match single leading euro amount (with optional +)
+  const leadEuro = raw.match(/^(?:€\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)(\s*\+)?$/i);
+  if (leadEuro) {
+    const val = parseFloat(leadEuro[1].replace(",", "."));
+    if (val === 0 && !leadEuro[2]) return "Free";
+    return leadEuro[2] ? `From €${fmtNum(val)}` : `€${fmtNum(val)}`;
+  }
+
+  // Match leading "from/alk. €12" or "€12 ..."
+  const fromM = raw.match(/^(?:from|alk\.?|alkaen)\s*(?:€\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)?/i);
+  if (fromM) return `From €${fmtNum(parseFloat(fromM[1].replace(",", ".")))}`;
+
+  const startsEuro = raw.match(/^(?:€\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur))/i);
+  if (startsEuro) {
+    const val = parseFloat((startsEuro[1] || startsEuro[2]).replace(",", "."));
+    if (Number.isFinite(val)) return val === 0 ? "Free" : `€${fmtNum(val)}`;
+  }
+
+  return "Ticketed";
 }
 
 function formatDow(iso) {
@@ -116,6 +234,8 @@ export function mount(rootEl, store, modals) {
   let vibeFilter = "curated";
   let sortBy = "time"; // time | price_asc | price_desc | location
   let queryText = "";
+  let ongoingExpanded = false;
+  let mobileFiltersOpen = false;
   let loading = true;
   let errorMsg = "";
   let events = [];
@@ -157,7 +277,7 @@ export function mount(rootEl, store, modals) {
     ]),
   ]);
 
-  const footerEl = el("footer", { className: "spinoff-footer" }, [
+  const footerEl = el("footer", { className: "spinoff-footer", "aria-label": "Powered by Decife" }, [
     el("span", {}, "Powered by"),
     ...renderLogoImg("menoo-powered-logo", 84, 19),
   ]);
@@ -292,7 +412,7 @@ export function mount(rootEl, store, modals) {
         }
       }
     }
-    return out;
+    return dedupeSameDayEvents(out);
   }
 
   function makeEventImg(item, className) {
@@ -379,7 +499,24 @@ export function mount(rootEl, store, modals) {
           })
         : null;
 
-    return el("div", { className: "mn-toolbar" }, [
+    const activeFilterCount =
+      (cityFilter ? 1 : 0) + (priceFilter !== "all" ? 1 : 0) + (sortBy !== "time" ? 1 : 0);
+
+    const filterToggleBtn = el(
+      "button",
+      {
+        type: "button",
+        className: `mn-pill-btn mn-mobile-filter-toggle${mobileFiltersOpen || activeFilterCount ? " active" : ""}`,
+        "aria-expanded": mobileFiltersOpen ? "true" : "false",
+        onclick: () => {
+          mobileFiltersOpen = !mobileFiltersOpen;
+          renderContent();
+        },
+      },
+      activeFilterCount ? `Filters (${activeFilterCount})` : mobileFiltersOpen ? "Hide filters" : "Filters"
+    );
+
+    return el("div", { className: `mn-toolbar${mobileFiltersOpen ? " filters-open" : ""}` }, [
       el("div", { className: "mn-nav-group" }, [
         el("button", { type: "button", className: "mn-pill-btn", "aria-label": "Previous", onclick: () => shift(-1) }, "‹"),
         el("div", { className: "mn-range-title" }, rangeLabel),
@@ -398,6 +535,7 @@ export function mount(rootEl, store, modals) {
           mode === "day" ? "Today" : mode === "week" ? "This week" : "This month"
         ),
         dayPicker,
+        filterToggleBtn,
       ].filter(Boolean)),
       el("div", { className: "mn-filter-group" }, [
         citySelect,
@@ -427,7 +565,7 @@ export function mount(rootEl, store, modals) {
   function buildVibeStrip() {
     return el(
       "div",
-      { className: "mn-vibe-strip", role: "group", "aria-label": "Event audience and perks" },
+      { className: `mn-vibe-strip${mobileFiltersOpen ? " filters-open" : ""}`, role: "group", "aria-label": "Event audience and perks" },
       VIBE_PILLS.map((v) =>
         el(
           "button",
@@ -446,14 +584,76 @@ export function mount(rootEl, store, modals) {
     );
   }
 
+  function buildOngoingStrip(ongoingList) {
+    if (!ongoingList.length) return null;
+    const deduped = dedupeSameDayEvents(ongoingList);
+    const toggleBtn = el(
+      "button",
+      {
+        type: "button",
+        className: `mn-ongoing-toggle${ongoingExpanded ? " active" : ""}`,
+        "aria-expanded": ongoingExpanded ? "true" : "false",
+        onclick: () => {
+          ongoingExpanded = !ongoingExpanded;
+          renderContent();
+        },
+      },
+      [
+        el("span", {}, `Ongoing & Exhibitions (${deduped.length})`),
+        el("span", { className: "mn-ongoing-chevron" }, ongoingExpanded ? "Hide ▴" : "Show ▾"),
+      ]
+    );
+
+    if (!ongoingExpanded) {
+      return el("section", { className: "mn-ongoing-bar", "aria-label": "Ongoing multi-day exhibitions" }, [toggleBtn]);
+    }
+
+    return el("section", { className: "mn-ongoing-bar is-open", "aria-label": "Ongoing multi-day exhibitions" }, [
+      toggleBtn,
+      el(
+        "div",
+        { className: "mn-ongoing-row" },
+        deduped.slice(0, 24).map((it) => {
+          const isFree = it.is_free === true;
+          const endShort = it.event_end_date ? formatShortDay(it.event_end_date.slice(0, 10)) : "";
+          return el(
+            "article",
+            {
+              className: "mn-ongoing-card",
+              onclick: () => modals.openItemDetail(it),
+            },
+            [
+              makeEventImg(it, "mn-ongoing-thumb"),
+              el("div", { className: "mn-ongoing-meta" }, [
+                el("div", { className: "mn-ev-title" }, it.title),
+                el(
+                  "div",
+                  { className: "mn-ev-loc" },
+                  [endShort ? `Until ${endShort}` : "", formatLocation(it) || it.organization || ""].filter(Boolean).join(" · ")
+                ),
+                el(
+                  "span",
+                  { className: `mn-ongoing-price ${isFree ? "is-free" : "is-paid"}` },
+                  formatPriceLabel(it)
+                ),
+              ]),
+            ]
+          );
+        })
+      ),
+    ]);
+  }
+
   function renderWeekView(list) {
+    const dayMeta = [];
     const cols = [];
     for (let i = 0; i < 7; i++) {
       const iso = addDaysIso(anchorIso, i);
       const dayItems = eventsForDay(list, iso);
       const isToday = iso === todayIso;
+      dayMeta.push({ iso, isToday, count: dayItems.length });
       cols.push(
-        el("section", { className: `mn-day-col${isToday ? " is-today" : ""}` }, [
+        el("section", { id: `mn-day-${iso}`, className: `mn-day-col${isToday ? " is-today" : ""}` }, [
           el(
             "div",
             {
@@ -480,6 +680,7 @@ export function mount(rootEl, store, modals) {
               ? dayItems.slice(0, 14).map((it) => {
                   const isFree = it.is_free === true;
                   const hasFreeFood = Array.isArray(it.tags) && it.tags.includes("free-food");
+                  const bilingualNote = Array.isArray(it._langs) && it._langs.length > 1 ? it._langs.join(" / ") : "";
                   return el(
                     "article",
                     {
@@ -496,7 +697,13 @@ export function mount(rootEl, store, modals) {
                         ),
                       ]),
                       el("div", { className: "mn-ev-body" }, [
-                        it.event_time ? el("div", { className: "mn-ev-time" }, it.event_time) : null,
+                        it.event_time || bilingualNote
+                          ? el(
+                              "div",
+                              { className: "mn-ev-time" },
+                              [it.event_time, bilingualNote].filter(Boolean).join(" · ")
+                            )
+                          : null,
                         el("div", { className: "mn-ev-title" }, it.title),
                         el("div", { className: "mn-ev-loc" }, formatLocation(it) || it.organization || "Helsinki"),
                         hasFreeFood ? el("span", { className: "mn-perk-badge" }, "Free food") : null,
@@ -509,13 +716,36 @@ export function mount(rootEl, store, modals) {
         ])
       );
     }
-    return el("div", { className: "mn-week-grid" }, cols);
+
+    const mobileDayStrip = el(
+      "div",
+      { className: "mn-day-jump-strip", role: "navigation", "aria-label": "Jump to day" },
+      dayMeta.map(({ iso, isToday, count }) =>
+        el(
+          "button",
+          {
+            type: "button",
+            className: `mn-day-jump-chip${isToday ? " is-today" : ""}`,
+            onclick: () => {
+              const target = document.getElementById(`mn-day-${iso}`);
+              if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+            },
+          },
+          `${isToday ? "Today" : formatDow(iso)} ${iso.slice(8)} (${count})`
+        )
+      )
+    );
+
+    return el("div", { className: "mn-week-wrap" }, [
+      mobileDayStrip,
+      el("div", { className: "mn-week-grid" }, cols),
+    ]);
   }
 
   function renderDayView(list) {
     const dayItems = eventsForDay(list, anchorIso);
     if (!dayItems.length) {
-      return el("div", { className: "mn-empty" }, `No events match your filters on ${formatFullDay(anchorIso)}.`);
+      return el("div", { className: "mn-empty" }, `No day-specific events match your filters on ${formatFullDay(anchorIso)}.`);
     }
     return el(
       "div",
@@ -526,6 +756,7 @@ export function mount(rootEl, store, modals) {
         const isSaved = store.state.savedIds.has(it.id);
         const ext = safeExternalUrl(it.action_link);
         const sum = pickSummary(it, store.state.profile.preferred_languages);
+        const bilingualNote = Array.isArray(it._langs) && it._langs.length > 1 ? it._langs.join(" / ") : "";
         return el("article", { className: "mn-day-agenda-card", onclick: () => modals.openItemDetail(it) }, [
           el("div", { className: "mn-agenda-img-wrap" }, [
             makeEventImg(it, "mn-ev-img"),
@@ -533,9 +764,9 @@ export function mount(rootEl, store, modals) {
           ]),
           el("div", { className: "mn-agenda-body" }, [
             el("div", { className: "mn-ev-time" }, [
-              it.event_time || "All day",
-              " · ",
-              formatLocation(it) || it.organization || "Helsinki",
+              [it.event_time || "All day", bilingualNote, formatLocation(it) || it.organization || "Helsinki"]
+                .filter(Boolean)
+                .join(" · "),
             ]),
             el("h3", { className: "mn-agenda-title" }, it.title),
             hasFreeFood ? el("span", { className: "mn-perk-badge" }, "Free food") : null,
@@ -662,8 +893,12 @@ export function mount(rootEl, store, modals) {
 
   function renderContent() {
     if (destroyed) return;
-    const list = filteredEvents();
+    const allFiltered = filteredEvents();
+    const ongoingList = allFiltered.filter(isMultiDayOngoing);
+    const dailyList = allFiltered.filter((it) => !isMultiDayOngoing(it));
+
     const toolbar = buildToolbar();
+    const ongoingStrip = !loading && !errorMsg ? buildOngoingStrip(ongoingList) : null;
     const status = el(
       "div",
       { className: "mn-count-note" },
@@ -671,7 +906,7 @@ export function mount(rootEl, store, modals) {
         ? "Loading events…"
         : errorMsg
         ? errorMsg
-        : `${list.length} events matching in this view`
+        : `${dailyList.length} day-specific events${ongoingList.length ? ` · ${ongoingList.length} ongoing exhibitions collapsed` : ""}`
     );
 
     const body = loading
@@ -679,12 +914,12 @@ export function mount(rootEl, store, modals) {
       : errorMsg
       ? el("div", { className: "mn-empty" }, errorMsg)
       : mode === "day"
-      ? renderDayView(list)
+      ? renderDayView(dailyList)
       : mode === "month"
-      ? renderMonthView(list)
-      : renderWeekView(list);
+      ? renderMonthView(dailyList)
+      : renderWeekView(dailyList);
 
-    mainEl.replaceChildren(toolbar, buildVibeStrip(), status, body);
+    mainEl.replaceChildren(...[toolbar, buildVibeStrip(), ongoingStrip, status, body].filter(Boolean));
   }
 
   const unsub = store.subscribe((_s, reason) => {

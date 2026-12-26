@@ -23,22 +23,65 @@ function cleanHeadline(rawTitle) {
   return { section: "", headline: cleaned };
 }
 
+const CONCEPT_BRIDGES = [
+  [/^(?:venäl|russi)/, "_russia"],
+  [/^(?:ohjus|risteilyohj|missi)/, "_missile"],
+  [/^(?:tietom|kyber|cyber|breac|hack)/, "_cyber"],
+  [/^(?:tulip|palo|fire)/, "_fire"],
+  [/^(?:saira|hospi)/, "_hospital"],
+  [/^(?:suurs)/, "_suursuo"],
+  [/^(?:pyhäj)/, "_pyhajarvi"],
+  [/^(?:lapin|lapla|ruka|pyhät)/, "_lapland"],
+  [/^(?:ilmat|airsp)/, "_airspace"],
+  [/^(?:ukrai)/, "_ukraine"],
+  [/^(?:sota|war)/, "_war"],
+  [/^(?:halli|gover)/, "_gov"],
+  [/^(?:talou|econo)/, "_econ"],
+  [/^(?:lakko|strik)/, "_strike"],
+  [/^(?:loukk|viola)/, "_violation"],
+];
+
+const EXCLUDED_TOPICS = new Set([
+  "free",
+  "remote",
+  "finnish-news",
+  "grants-funding",
+  "open-application",
+  "direct-ats",
+  "discounts",
+  "techbbs",
+]);
+
+function stemToken(word) {
+  for (const [re, key] of CONCEPT_BRIDGES) {
+    if (re.test(word)) return key;
+  }
+  return word.length >= 6 ? word.slice(0, 5) : word;
+}
+
 function tokenizeTitle(headline) {
   const words = headline
     .toLowerCase()
     .replace(/[^a-zåäö0-9\s]/g, " ")
     .split(/\s+/)
-    .filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+    .filter((w) => (w.length >= 3 || /^\d+$/.test(w)) && !STOPWORDS.has(w))
+    .map(stemToken);
   return new Set(words);
 }
 
-function jaccard(setA, setB) {
-  if (!setA.size || !setB.size) return 0;
+function overlapStats(setA, setB) {
+  if (!setA.size || !setB.size) return { inter: 0, jaccard: 0, coeff: 0 };
   let inter = 0;
   for (const w of setA) {
     if (setB.has(w)) inter++;
   }
-  return inter / (setA.size + setB.size - inter);
+  const union = setA.size + setB.size - inter;
+  const minSz = Math.min(setA.size, setB.size);
+  return {
+    inter,
+    jaccard: union ? inter / union : 0,
+    coeff: minSz ? inter / minSz : 0,
+  };
 }
 
 function parsePublishedMs(item) {
@@ -75,15 +118,20 @@ function formatRelativeAge(ms) {
 }
 
 function clusterStories(enriched) {
+  const MAX_GAP_MS = 36 * 3600 * 1000;
   const clusters = [];
   for (const entry of enriched) {
     let matched = null;
     for (const c of clusters) {
+      if (c.primary.pubMs && entry.pubMs && Math.abs(c.primary.pubMs - entry.pubMs) > MAX_GAP_MS) {
+        continue;
+      }
       if (c.primary.normTitle && c.primary.normTitle === entry.normTitle) {
         matched = c;
         break;
       }
-      if (jaccard(c.primary.tokens, entry.tokens) >= 0.5) {
+      const { inter, jaccard: jac, coeff } = overlapStats(c.primary.tokens, entry.tokens);
+      if (inter >= 2 && (coeff >= 0.45 || jac >= 0.30)) {
         matched = c;
         break;
       }
@@ -94,11 +142,26 @@ function clusterStories(enriched) {
   return clusters;
 }
 
+function enrichArticle(raw) {
+  const { section, headline } = cleanHeadline(raw.title);
+  return {
+    raw,
+    section,
+    headline,
+    normTitle: headline.toLowerCase().replace(/[^a-zåäö0-9]+/g, " ").trim(),
+    tokens: tokenizeTitle(headline),
+    outlet: raw.organization || raw.source_attribution || "News",
+    pubMs: parsePublishedMs(raw),
+  };
+}
+
 export function mount(rootEl, store, modals) {
   let destroyed = false;
   let loading = true;
+  let loadingMore = false;
   let errorMsg = "";
   let articles = [];
+  let totalStories = 0;
 
   let queryText = "";
   let sourceFilter = "All";
@@ -144,7 +207,7 @@ export function mount(rootEl, store, modals) {
     ]),
   ]);
 
-  const footerEl = el("footer", { className: "spinoff-footer" }, [
+  const footerEl = el("footer", { className: "spinoff-footer", "aria-label": "Powered by Decife" }, [
     el("span", {}, "Powered by"),
     ...renderLogoImg("tuore-powered-logo", 84, 19),
   ]);
@@ -178,25 +241,44 @@ export function mount(rootEl, store, modals) {
       for (const raw of [...(p1.items || []), ...(p2.items || [])]) {
         if (!raw || !raw.id || seen.has(raw.id)) continue;
         seen.add(raw.id);
-        const { section, headline } = cleanHeadline(raw.title);
-        enriched.push({
-          raw,
-          section,
-          headline,
-          normTitle: headline.toLowerCase().replace(/[^a-zåäö0-9]+/g, " ").trim(),
-          tokens: tokenizeTitle(headline),
-          outlet: raw.organization || raw.source_attribution || "News",
-          pubMs: parsePublishedMs(raw),
-        });
+        enriched.push(enrichArticle(raw));
       }
       articles = enriched;
+      totalStories = typeof p1.total === "number" ? p1.total : enriched.length;
     } catch (err) {
       if (destroyed) return;
       errorMsg = err.message || "Could not load news wire.";
       articles = [];
+      totalStories = 0;
     } finally {
       if (!destroyed) {
         loading = false;
+        renderContent();
+      }
+    }
+  }
+
+  async function loadMoreNews() {
+    if (loadingMore || articles.length >= totalStories) return;
+    loadingMore = true;
+    renderContent();
+    try {
+      const page = await listItems({ category: "NEWS", sort: "newest", limit: 100, offset: articles.length }, store.token());
+      if (destroyed) return;
+      const seen = new Set(articles.map((a) => a.raw.id));
+      for (const raw of page.items || []) {
+        if (raw && raw.id && !seen.has(raw.id)) {
+          seen.add(raw.id);
+          articles.push(enrichArticle(raw));
+        }
+      }
+      if (typeof page.total === "number") totalStories = page.total;
+      if (!page.items || !page.items.length) totalStories = articles.length;
+    } catch (err) {
+      modals.showToast(err.message || "Could not load older stories.");
+    } finally {
+      if (!destroyed) {
+        loadingMore = false;
         renderContent();
       }
     }
@@ -216,7 +298,7 @@ export function mount(rootEl, store, modals) {
     const topics = [
       "",
       ...new Set(
-        visibleAll.flatMap((a) => (a.raw.tags || []).filter((t) => t !== "free" && t !== "remote"))
+        visibleAll.flatMap((a) => (a.raw.tags || []).filter((t) => !EXCLUDED_TOPICS.has(t)))
       ),
     ].sort();
 
@@ -370,7 +452,13 @@ export function mount(rootEl, store, modals) {
                             renderContent();
                           },
                         },
-                        isOpen ? `Hide ${related.length} related` : `+${related.length} related`
+                        (() => {
+                          const outlets = [...new Set([primary.outlet, ...related.map((r) => r.outlet)])];
+                          const summary = outlets.length <= 3 ? outlets.join(", ") : `${outlets.slice(0, 3).join(", ")} +${outlets.length - 3}`;
+                          return isOpen
+                            ? `Hide ${related.length + 1} sources`
+                            : `${related.length + 1} sources · ${summary}`;
+                        })()
                       )
                     : null,
                 ].filter(Boolean)),
@@ -432,7 +520,23 @@ export function mount(rootEl, store, modals) {
           })
         );
 
-    mainEl.replaceChildren(sourceStrip, toolbar, statusBar, wire);
+    const loadMoreWrap =
+      !loading && !errorMsg && articles.length < totalStories
+        ? el("div", { style: "display:flex;justify-content:center;padding:18px 0 8px;" }, [
+            el(
+              "button",
+              {
+                type: "button",
+                className: "tu-btn",
+                disabled: loadingMore,
+                onclick: loadMoreNews,
+              },
+              loadingMore ? "Loading older stories…" : `Load older stories (${totalStories - articles.length} remaining)`
+            ),
+          ])
+        : null;
+
+    mainEl.replaceChildren(...[sourceStrip, toolbar, statusBar, wire, loadMoreWrap].filter(Boolean));
   }
 
   const unsub = store.subscribe((_s, reason) => {

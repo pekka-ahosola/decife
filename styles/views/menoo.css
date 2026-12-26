@@ -641,6 +641,95 @@ html[data-view="menoo"] .menoo-powered-logo {
   display: block;
 }
 
+/* Ongoing Multi-Day Exhibitions Strip */
+html[data-view="menoo"] .mn-ongoing-bar {
+  margin-bottom: 12px;
+}
+
+html[data-view="menoo"] .mn-ongoing-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-view="menoo"] .mn-ongoing-toggle.active {
+  border-color: var(--mn-accent, var(--text));
+}
+
+html[data-view="menoo"] .mn-ongoing-chevron {
+  font-size: 11px;
+  color: var(--muted-readable);
+  font-weight: 500;
+}
+
+html[data-view="menoo"] .mn-ongoing-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 10px 0 4px;
+  scrollbar-width: thin;
+}
+
+html[data-view="menoo"] .mn-ongoing-card {
+  flex: 0 0 230px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+html[data-view="menoo"] .mn-ongoing-card:hover {
+  border-color: var(--border-strong);
+}
+
+html[data-view="menoo"] .mn-ongoing-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+html[data-view="menoo"] .mn-ongoing-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-view="menoo"] .mn-ongoing-price {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-readable);
+}
+
+html[data-view="menoo"] .mn-ongoing-price.is-free {
+  color: #34d399;
+}
+
+/* Desktop hides mobile-only controls */
+html[data-view="menoo"] .mn-mobile-filter-toggle,
+html[data-view="menoo"] .mn-day-jump-strip {
+  display: none;
+}
+
+html[data-view="menoo"] .mn-day-col {
+  scroll-margin-top: 90px;
+}
+
 /* Mobile Responsive */
 @media (max-width: 1120px) {
   html[data-view="menoo"] .mn-week-grid {
@@ -659,6 +748,44 @@ html[data-view="menoo"] .menoo-powered-logo {
     min-width: 100%;
     flex: 1 1 100%;
   }
+  html[data-view="menoo"] .mn-mobile-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+  }
+  html[data-view="menoo"] .mn-toolbar {
+    padding: 10px 0 10px;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  html[data-view="menoo"] .mn-toolbar:not(.filters-open) .mn-filter-group,
+  html[data-view="menoo"] .mn-vibe-strip:not(.filters-open) {
+    display: none;
+  }
+  html[data-view="menoo"] .mn-day-jump-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 0 10px;
+    scrollbar-width: none;
+  }
+  html[data-view="menoo"] .mn-day-jump-strip::-webkit-scrollbar {
+    display: none;
+  }
+  html[data-view="menoo"] .mn-day-jump-chip {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  html[data-view="menoo"] .mn-day-jump-chip.is-today {
+    border-color: var(--mn-accent, var(--text));
+  }
   html[data-view="menoo"] .mn-week-grid {
     grid-template-columns: 1fr;
   }
@@ -666,8 +793,8 @@ html[data-view="menoo"] .menoo-powered-logo {
     grid-template-columns: 1fr;
   }
   html[data-view="menoo"] .mn-range-title {
-    min-width: 140px;
-    font-size: 17px;
+    min-width: 120px;
+    font-size: 16px;
   }
   html[data-view="menoo"] .mn-shell {
     padding-bottom: 132px;

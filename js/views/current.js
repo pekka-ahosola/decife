@@ -439,7 +439,7 @@ export function mount(rootEl, store, modals) {
   const mobileNavSpec = [
     ["FOR_YOU", "Home", ICONS.search],
     ["EVENT", "Events", ICONS.calendar],
-    ["JOB", "Jobs", ICONS.external],
+    ["JOB", "Jobs", ICONS.briefcase],
     ["DEAL", "Deals", ICONS.bookmark],
     ["MORE", "More", ICONS.more],
   ];

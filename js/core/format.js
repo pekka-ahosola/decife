@@ -123,6 +123,11 @@ export const ICONS = {
     { tag: "polyline", points: "15 3 21 3 21 9" },
     { tag: "line", x1: 10, y1: 14, x2: 21, y2: 3 },
   ],
+  briefcase: [
+    { tag: "rect", x: 2, y: 7, width: 20, height: 14, rx: 2 },
+    { d: "M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" },
+    { tag: "line", x1: 2, y1: 12, x2: 22, y2: 12 },
+  ],
   more: [
     { tag: "circle", cx: 12, cy: 12, r: 1.5 },
     { tag: "circle", cx: 19, cy: 12, r: 1.5 },
@@ -259,11 +264,12 @@ export function formatDateRange(item) {
 
 export function formatPrice(item) {
   if (!item) return "";
+  if (item.category === "NEWS") return "";
   if (item.category === "OPPORTUNITY" && item.prize) {
     return `${item.prize} prize`;
   }
   if (item.is_free === true) {
-    return item.category === "DEAL" ? "Free" : "Free";
+    return "Free";
   }
   const raw = String(item.price_or_salary || "").trim();
   if (!raw) return "";

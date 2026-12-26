@@ -15,14 +15,14 @@ import {
   putProfile,
   reportBroken,
   unmuteSource,
-} from "../api.js";
+} from "../api.js?v=12";
 import { getSession, onAuthChange, popPendingAction, queuePendingAction } from "../auth.js";
 import {
   recordCardActionForSurvey,
   recordTabChange,
   track,
 } from "../telemetry.js";
-import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js";
+import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=12";
 
 export const VIEW_IDS = [
   "current",

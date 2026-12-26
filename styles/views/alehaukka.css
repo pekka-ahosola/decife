@@ -240,12 +240,16 @@ html[data-view="alehaukka"] .al-card:hover {
 html[data-view="alehaukka"] .al-img-wrap {
   position: relative;
   aspect-ratio: 4 / 3;
-  background: #FFFFFF;
+  background: #f1f2f4;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 12px;
   border-bottom: 1px solid var(--border);
+}
+
+html[data-view="alehaukka"][data-theme="dark"] .al-img-wrap {
+  background: #e2e4e8;
 }
 
 html[data-view="alehaukka"] .al-img {

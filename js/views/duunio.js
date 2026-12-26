@@ -58,8 +58,10 @@ function buildDraftIntro(jobs, profile) {
 export function mount(rootEl, store, modals) {
   let destroyed = false;
   let loading = true;
+  let loadingMore = false;
   let errorMsg = "";
   let jobs = [];
+  let totalJobs = 0;
 
   let queryText = "";
   let cityFilter = "";
@@ -106,7 +108,7 @@ export function mount(rootEl, store, modals) {
     el("div", { className: "du-container du-header-inner" }, [
       el("div", { className: "du-brand-wrap" }, [
         el("span", { className: "du-brand" }, "duunio"),
-        el("span", { className: "du-badge" }, "Auto-Apply Job Board"),
+        el("span", { className: "du-badge" }, "Calm Job Board · Helsinki & Remote"),
       ]),
       el("div", { className: "du-header-right" }, [
         searchInp,
@@ -121,7 +123,7 @@ export function mount(rootEl, store, modals) {
               renderModal();
             },
           },
-          "AI Profile"
+          "Draft profile"
         ),
         themeBtn,
         authBtn,
@@ -129,7 +131,7 @@ export function mount(rootEl, store, modals) {
     ]),
   ]);
 
-  const footerEl = el("footer", { className: "spinoff-footer" }, [
+  const footerEl = el("footer", { className: "spinoff-footer", "aria-label": "Powered by Decife" }, [
     el("span", {}, "Powered by"),
     ...renderLogoImg("duunio-powered-logo", 84, 19),
   ]);
@@ -174,13 +176,41 @@ export function mount(rootEl, store, modals) {
         }
       }
       jobs = merged;
+      totalJobs = typeof p1.total === "number" ? p1.total : merged.length;
     } catch (err) {
       if (destroyed) return;
       errorMsg = err.message || "Could not load job listings.";
       jobs = [];
+      totalJobs = 0;
     } finally {
       if (!destroyed) {
         loading = false;
+        renderList();
+      }
+    }
+  }
+
+  async function loadMoreJobs() {
+    if (loadingMore || jobs.length >= totalJobs) return;
+    loadingMore = true;
+    renderList();
+    try {
+      const page = await listItems({ category: "JOB", limit: 100, offset: jobs.length }, store.token());
+      if (destroyed) return;
+      const seen = new Set(jobs.map((j) => j.id));
+      for (const it of page.items || []) {
+        if (it && it.id && !seen.has(it.id)) {
+          seen.add(it.id);
+          jobs.push(it);
+        }
+      }
+      if (typeof page.total === "number") totalJobs = page.total;
+      if (!page.items || !page.items.length) totalJobs = jobs.length;
+    } catch (err) {
+      modals.showToast(err.message || "Could not load more roles.");
+    } finally {
+      if (!destroyed) {
+        loadingMore = false;
         renderList();
       }
     }
@@ -374,8 +404,14 @@ export function mount(rootEl, store, modals) {
 
     const workflowBar = el("div", { className: "du-workflow-bar" }, [
       el("div", { className: "du-workflow-info" }, [
-        el("strong", {}, `${list.length} open roles`),
-        el("span", { style: "color:var(--muted-readable);" }, `· ${queuedIds.size} queued for Auto-Apply`),
+        el(
+          "strong",
+          {},
+          totalJobs > jobs.length
+            ? `Showing ${list.length} of ${totalJobs} open roles (${jobs.length} loaded)`
+            : `${list.length} open roles`
+        ),
+        queuedIds.size ? el("span", { style: "color:var(--muted-readable);" }, `· ${queuedIds.size} saved drafts`) : null,
         selList.length ? el("span", { style: "color:var(--du-accent);font-weight:700;" }, `· ${selList.length} selected`) : null,
       ].filter(Boolean)),
       el(
@@ -394,21 +430,23 @@ export function mount(rootEl, store, modals) {
                     renderModal();
                   },
                 },
-                `⚡ Auto-Apply Selected (${selList.length})`
+                `Draft intros (${selList.length})`
               )
             : null,
-          el(
-            "button",
-            {
-              type: "button",
-              className: `du-chip${queuedOnly ? " active" : ""}`,
-              onclick: () => {
-                queuedOnly = !queuedOnly;
-                renderList();
-              },
-            },
-            `Queued (${queuedIds.size})`
-          ),
+          queuedIds.size
+            ? el(
+                "button",
+                {
+                  type: "button",
+                  className: `du-chip${queuedOnly ? " active" : ""}`,
+                  onclick: () => {
+                    queuedOnly = !queuedOnly;
+                    renderList();
+                  },
+                },
+                `Drafts (${queuedIds.size})`
+              )
+            : null,
         ].filter(Boolean)
       ),
     ]);
@@ -455,6 +493,7 @@ export function mount(rootEl, store, modals) {
             el("option", { value: "", selected: langFilter === "" }, "All languages"),
             el("option", { value: "en", selected: langFilter === "en" }, "English"),
             el("option", { value: "fi", selected: langFilter === "fi" }, "Finnish"),
+            el("option", { value: "sv", selected: langFilter === "sv" }, "Swedish"),
           ]
         ),
       ]),
@@ -502,6 +541,9 @@ export function mount(rootEl, store, modals) {
                 renderList();
               },
             });
+            const rowTags = (it.tags || [])
+              .filter((t) => !(it.is_remote && String(t).toLowerCase() === "remote"))
+              .slice(0, 2);
             return el("div", { className: "du-row" }, [
               chk,
               el("div", { className: "du-mono" }, initials(it.organization || it.title)),
@@ -513,38 +555,10 @@ export function mount(rootEl, store, modals) {
                   it.is_remote ? el("span", { className: "du-tag" }, "Remote") : null,
                   it.language ? el("span", { className: "du-tag" }, it.language.toUpperCase()) : null,
                   it.deadline ? el("span", { className: "du-tag warn" }, `DL ${formatShortDate(it.deadline)}`) : null,
-                  ...(it.tags || []).slice(0, 2).map((t) => el("span", { className: "du-tag" }, t.replace(/-/g, " "))),
+                  ...rowTags.map((t) => el("span", { className: "du-tag" }, t.replace(/-/g, " "))),
                 ].filter(Boolean)),
               ]),
               el("div", { className: "du-actions" }, [
-                el(
-                  "button",
-                  {
-                    type: "button",
-                    className: `du-row-btn${isQueued ? " queued" : " auto"}`,
-                    onclick: () => {
-                      if (isQueued) {
-                        queuedIds.delete(it.id);
-                        saveJson(QUEUED_KEY, [...queuedIds]);
-                        renderList();
-                      } else {
-                        profileOnlyModal = false;
-                        modalJobs = [it];
-                        renderModal();
-                      }
-                    },
-                  },
-                  isQueued ? "Queued ✓" : "⚡ Auto-Apply"
-                ),
-                el(
-                  "button",
-                  {
-                    type: "button",
-                    className: "du-row-btn",
-                    onclick: () => store.toggleSave(it),
-                  },
-                  isSaved ? "Saved" : "Save"
-                ),
                 ext
                   ? el(
                       "a",
@@ -557,12 +571,56 @@ export function mount(rootEl, store, modals) {
                       "Apply ↗"
                     )
                   : null,
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    className: "du-row-btn",
+                    onclick: () => store.toggleSave(it),
+                  },
+                  isSaved ? "Saved" : "Save"
+                ),
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    className: `du-row-btn${isQueued ? " queued" : ""}`,
+                    onclick: () => {
+                      if (isQueued) {
+                        queuedIds.delete(it.id);
+                        saveJson(QUEUED_KEY, [...queuedIds]);
+                        renderList();
+                      } else {
+                        profileOnlyModal = false;
+                        modalJobs = [it];
+                        renderModal();
+                      }
+                    },
+                  },
+                  isQueued ? "Draft ✓" : "Draft"
+                ),
               ].filter(Boolean)),
             ]);
           })
         );
 
-    mainEl.replaceChildren(workflowBar, filters, body);
+    const loadMoreWrap =
+      !loading && !errorMsg && jobs.length < totalJobs
+        ? el("div", { style: "display:flex;justify-content:center;padding:18px 0 8px;" }, [
+            el(
+              "button",
+              {
+                type: "button",
+                className: "du-btn",
+                disabled: loadingMore,
+                onclick: loadMoreJobs,
+              },
+              loadingMore ? "Loading more roles…" : `Load more roles (${totalJobs - jobs.length} remaining)`
+            ),
+          ])
+        : null;
+
+    mainEl.replaceChildren(...[workflowBar, filters, body, loadMoreWrap].filter(Boolean));
   }
 
   const unsub = store.subscribe((_s, reason) => {

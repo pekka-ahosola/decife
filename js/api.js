@@ -227,10 +227,17 @@ export async function fetchWeather(cityOrArea = "Helsinki") {
   const city = resolveWeatherCity(cityOrArea);
   const coords = CONFIG.WEATHER_CITIES[city] || CONFIG.WEATHER_CITIES.Helsinki;
   const cacheKey = `decife_weather_${city.toLowerCase()}`;
+  const now = Date.now();
   try {
-    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
-    if (cached && Date.now() - cached.ts < 15 * 60 * 1000) {
-      return cached.data;
+    const raw = localStorage.getItem(cacheKey) || sessionStorage.getItem(cacheKey);
+    const cached = JSON.parse(raw || "null");
+    if (cached) {
+      if (cached.backoff && now - cached.ts < 30 * 60 * 1000) {
+        return null;
+      }
+      if (cached.data && now - cached.ts < 60 * 60 * 1000) {
+        return cached.data;
+      }
     }
   } catch {
     // ignore storage errors
@@ -238,7 +245,14 @@ export async function fetchWeather(cityOrArea = "Helsinki") {
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code&timezone=Europe%2FHelsinki`;
     const resp = await fetch(url);
-    if (!resp.ok) return null;
+    if (!resp.ok) {
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ ts: now, backoff: true }));
+      } catch {
+        // ignore storage errors
+      }
+      return null;
+    }
     const json = await resp.json();
     const cur = json && json.current;
     if (!cur || typeof cur.temperature_2m !== "number") return null;
@@ -248,12 +262,17 @@ export async function fetchWeather(cityOrArea = "Helsinki") {
       label: WEATHER_LABELS[cur.weather_code] || "Current",
     };
     try {
-      sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data }));
+      localStorage.setItem(cacheKey, JSON.stringify({ ts: now, data }));
     } catch {
       // ignore storage errors
     }
     return data;
   } catch {
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ ts: now, backoff: true }));
+    } catch {
+      // ignore storage errors
+    }
     return null;
   }
 }

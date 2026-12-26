@@ -1,11 +1,22 @@
 // Decife Design Lab Switcher — shown on non-production preview hosts (or ?lab=1)
+// Focuses on 2 core Decife views + 4 vertical spin-offs, with older experiments tucked in More ▾.
 
 import { el } from "./format.js";
 import { isLabHost } from "./state.js";
 
-const VIEWS = [
-  { id: "current", label: "v0.1 Current", desc: "Refined MANIFEST grid & wallpapers" },
-  { id: "google", label: "Search First", desc: "Google-style search & suggestions" },
+const CORE_VIEWS = [
+  { id: "google", label: "Search First", desc: "Clean Google-style search & today highlights" },
+  { id: "current", label: "Feed View", desc: "Refined MANIFEST feed grid & wallpapers" },
+];
+
+const SPINOFF_VIEWS = [
+  { id: "menoo", label: "Menoo · Events", desc: "Visual events calendar (Day / Week / Month)" },
+  { id: "duunio", label: "Duunio · Jobs", desc: "Calm photo-free job list" },
+  { id: "alehaukka", label: "Alehaukka · Deals", desc: "Verified deals & price-drop finder" },
+  { id: "tuore", label: "Tuore · News", desc: "Deduplicated newest-first news wire" },
+];
+
+const ARCHIVE_VIEWS = [
   { id: "mvp", label: "Original MVP", desc: "Classic obsidian & lime prototype" },
   { id: "broadsheet", label: "Broadsheet", desc: "Warm Nordic editorial front page" },
   { id: "radar", label: "Split Radar", desc: "3-pane workspace with live preview" },
@@ -13,14 +24,7 @@ const VIEWS = [
   { id: "nayttamo", label: "Näyttämö", desc: "Experimental timeline × potential map" },
 ];
 
-const SPINOFF_VIEWS = [
-  { id: "menoo", label: "Menoo · Events", desc: "Visual events calendar (Day / Week / Month)" },
-  { id: "duunio", label: "Duunio · Jobs", desc: "Photo-free job list with Auto-Apply preview" },
-  { id: "alehaukka", label: "Alehaukka · Deals", desc: "Deals & regular-price drop finder" },
-  { id: "tuore", label: "Tuore · News", desc: "Deduplicated newest-first news wire" },
-];
-
-const ALL_VIEWS = [...VIEWS, ...SPINOFF_VIEWS];
+const ALL_VIEWS = [...CORE_VIEWS, ...SPINOFF_VIEWS, ...ARCHIVE_VIEWS];
 
 export function mountSwitcher(store) {
   const existing = document.getElementById("design-lab-bar");
@@ -78,13 +82,34 @@ export function mountSwitcher(store) {
       return;
     }
 
+    const isArchiveActive = ARCHIVE_VIEWS.some((v) => v.id === store.state.view);
+    const moreSelect = el(
+      "select",
+      {
+        className: `lab-more-select${isArchiveActive ? " active" : ""}`,
+        "aria-label": "More experimental views",
+        onchange: (e) => {
+          const val = e.target.value;
+          if (val) store.setView(val);
+        },
+      },
+      [
+        el("option", { value: "", selected: !isArchiveActive }, "More ▾"),
+        ...ARCHIVE_VIEWS.map((v) =>
+          el("option", { value: v.id, selected: store.state.view === v.id }, v.label)
+        ),
+      ]
+    );
+
     bar.appendChild(
       el("div", { className: "lab-bar-inner" }, [
-        el("span", { className: "lab-badge" }, "Design Lab"),
-        el("div", { className: "lab-pills", role: "tablist", "aria-label": "Frontend versions" }, VIEWS.map(renderPill)),
+        el("span", { className: "lab-badge" }, "Decife"),
+        el("div", { className: "lab-pills", role: "tablist", "aria-label": "Core Decife views" }, CORE_VIEWS.map(renderPill)),
         el("span", { className: "lab-divider", "aria-hidden": "true" }),
         el("span", { className: "lab-badge lab-badge-spinoff" }, "Spin-offs"),
         el("div", { className: "lab-pills", role: "tablist", "aria-label": "Single-vertical spin-offs" }, SPINOFF_VIEWS.map(renderPill)),
+        el("span", { className: "lab-divider", "aria-hidden": "true" }),
+        moreSelect,
         el(
           "button",
           {
