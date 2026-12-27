@@ -1,6 +1,7 @@
 // Decife Public Beta v0.1 — Shared Reactive Store (used by all 6 Design Lab views)
 
 import {
+  clearApiCache,
   fetchWeather,
   getActions,
   getCategories,
@@ -15,16 +16,17 @@ import {
   putProfile,
   reportBroken,
   unmuteSource,
-} from "../api.js?v=12";
+} from "../api.js?v=13";
 import { getSession, onAuthChange, popPendingAction, queuePendingAction } from "../auth.js";
 import {
   recordCardActionForSurvey,
   recordTabChange,
   track,
-} from "../telemetry.js";
-import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=12";
+} from "../telemetry.js?v=13";
+import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=13";
 
 export const VIEW_IDS = [
+  "flagship",
   "current",
   "google",
   "mvp",
@@ -37,7 +39,7 @@ export const VIEW_IDS = [
   "alehaukka",
   "tuore",
 ];
-export const DEFAULT_VIEW = "current";
+export const DEFAULT_VIEW = "flagship";
 
 export const DEFAULT_PROFILE = {
   display_name: null,
@@ -133,6 +135,7 @@ function readInitialRoute() {
     freeOnly: sp.get("free") === "1" || sp.get("free") === "true",
     isRemote: sp.get("remote") === "1" || sp.get("remote") === "true",
     timeframe: (sp.get("timeframe") || "").trim(),
+    tag: (sp.get("tag") || "").trim(),
     lang: (sp.get("lang") || "").trim(),
     sort: (sp.get("sort") || "").trim(),
     deepLinkItemId: pathMatch ? Number(pathMatch[1]) : null,
@@ -154,6 +157,7 @@ export function createStore() {
     freeOnly: init.freeOnly,
     isRemote: init.isRemote,
     timeframe: init.timeframe,
+    tag: init.tag,
     lang: init.lang,
     sort: init.sort,
     eventsLayout: "cards",
@@ -216,6 +220,7 @@ export function createStore() {
     if (state.freeOnly) params.set("free", "1");
     if (state.isRemote) params.set("remote", "1");
     if (state.timeframe) params.set("timeframe", state.timeframe);
+    if (state.tag) params.set("tag", state.tag);
     if (state.lang) params.set("lang", state.lang);
     if (state.sort) params.set("sort", state.sort);
     const qs = params.toString();
@@ -448,7 +453,7 @@ export function createStore() {
 
       // Personalized signed-in For You (when no search/filter active)
       const hasFilters = Boolean(
-        state.q || state.city || state.district || state.freeOnly || state.isRemote || state.timeframe || state.lang
+        state.q || state.city || state.district || state.freeOnly || state.isRemote || state.timeframe || state.tag || state.lang
       );
       if (state.tab === "FOR_YOU" && !hasFilters && t && state.profile.onboarding_completed_at && reset) {
         const feedRes = await postFeed(
@@ -482,6 +487,7 @@ export function createStore() {
       if (state.freeOnly) queryParams.free_only = true;
       if (state.isRemote) queryParams.is_remote = true;
       if (state.timeframe) queryParams.timeframe = state.timeframe;
+      if (state.tag) queryParams.tag = state.tag;
       if (state.lang) queryParams.lang = state.lang;
       if (state.sort) queryParams.sort = state.sort;
 
@@ -525,6 +531,7 @@ export function createStore() {
           date_to: last,
           city: state.city || undefined,
           free_only: state.freeOnly || undefined,
+          tag: state.tag || undefined,
           q: state.q || undefined,
           collapse_series: false,
           limit: 200,
@@ -684,6 +691,7 @@ export function createStore() {
     state.freeOnly = false;
     state.isRemote = false;
     state.timeframe = "";
+    state.tag = "";
     state.lang = "";
     state.sort = "";
     syncUrl({ replace: false });
@@ -709,6 +717,7 @@ export function createStore() {
       state.session = session || null;
       const nextId = state.session?.user?.id || null;
       if (prevId !== nextId) {
+        clearApiCache();
         await hydrateUser();
         await loadItems({ reset: true });
       }
