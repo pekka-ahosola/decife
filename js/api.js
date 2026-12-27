@@ -2,8 +2,33 @@
 
 import { CONFIG } from "./config.js";
 
+const CLIENT_CACHE_TTL_MS = 120_000;
+const CLIENT_CACHE_MAX = 80;
+const _getCache = new Map();
+
+export function clearApiCache() {
+  _getCache.clear();
+}
+
+function _cacheKey(path, token) {
+  const scope = token ? `auth:${String(token).slice(-12)}` : "anon";
+  return `${scope}:${path}`;
+}
+
 async function apiFetch(path, options = {}) {
-  const { token, headers = {}, ...rest } = options;
+  const { token, headers = {}, cacheTtl = 0, ...rest } = options;
+  const method = (rest.method || "GET").toUpperCase();
+  const useCache = method === "GET" && cacheTtl > 0;
+  const key = useCache ? _cacheKey(path, token) : "";
+
+  if (useCache) {
+    const hit = _getCache.get(key);
+    if (hit && Date.now() - hit.ts < cacheTtl) {
+      return hit.data;
+    }
+    if (hit) _getCache.delete(key);
+  }
+
   const reqHeaders = { Accept: "application/json", ...headers };
   if (token) {
     reqHeaders.Authorization = `Bearer ${token}`;
@@ -25,7 +50,16 @@ async function apiFetch(path, options = {}) {
     throw err;
   }
   if (resp.status === 204) return null;
-  return resp.json();
+  const data = await resp.json();
+
+  if (useCache) {
+    if (_getCache.size >= CLIENT_CACHE_MAX) {
+      const oldest = _getCache.keys().next().value;
+      if (oldest !== undefined) _getCache.delete(oldest);
+    }
+    _getCache.set(key, { ts: Date.now(), data });
+  }
+  return data;
 }
 
 export function getHealth() {
@@ -33,11 +67,11 @@ export function getHealth() {
 }
 
 export function getCategories(token = null) {
-  return apiFetch("/api/v1/categories", { token });
+  return apiFetch("/api/v1/categories", { token, cacheTtl: CLIENT_CACHE_TTL_MS });
 }
 
 export function getSuggestions(token = null) {
-  return apiFetch("/api/v1/suggestions", { token });
+  return apiFetch("/api/v1/suggestions", { token, cacheTtl: CLIENT_CACHE_TTL_MS });
 }
 
 export function listItems(
@@ -94,11 +128,11 @@ export function listItems(
   if (collapse_series === false) params.set("collapse_series", "false");
   params.set("limit", String(limit));
   params.set("offset", String(offset));
-  return apiFetch(`/api/v1/items?${params.toString()}`, { token });
+  return apiFetch(`/api/v1/items?${params.toString()}`, { token, cacheTtl: CLIENT_CACHE_TTL_MS });
 }
 
 export function getItem(id, token = null) {
-  return apiFetch(`/api/v1/items/${encodeURIComponent(id)}`, { token });
+  return apiFetch(`/api/v1/items/${encodeURIComponent(id)}`, { token, cacheTtl: CLIENT_CACHE_TTL_MS });
 }
 
 export function getIcsUrl(id) {
@@ -130,59 +164,71 @@ export function getProfile(token) {
   return apiFetch("/api/v1/me/profile", { token });
 }
 
-export function putProfile(token, payload) {
-  return apiFetch("/api/v1/me/profile", {
+export async function putProfile(token, payload) {
+  const res = await apiFetch("/api/v1/me/profile", {
     method: "PUT",
     token,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  clearApiCache();
+  return res;
 }
 
 export function getActions(token) {
   return apiFetch("/api/v1/me/actions", { token });
 }
 
-export function postItemAction(token, itemId, action) {
-  return apiFetch(`/api/v1/items/${encodeURIComponent(itemId)}/actions`, {
+export async function postItemAction(token, itemId, action) {
+  const res = await apiFetch(`/api/v1/items/${encodeURIComponent(itemId)}/actions`, {
     method: "POST",
     token,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action }),
   });
+  clearApiCache();
+  return res;
 }
 
 export function getMutedSources(token) {
   return apiFetch("/api/v1/me/muted-sources", { token });
 }
 
-export function muteSource(token, muted_key) {
-  return apiFetch("/api/v1/me/muted-sources", {
+export async function muteSource(token, muted_key) {
+  const res = await apiFetch("/api/v1/me/muted-sources", {
     method: "POST",
     token,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ muted_key }),
   });
+  clearApiCache();
+  return res;
 }
 
-export function unmuteSource(token, muted_key) {
-  return apiFetch(`/api/v1/me/muted-sources/${encodeURIComponent(muted_key)}`, {
+export async function unmuteSource(token, muted_key) {
+  const res = await apiFetch(`/api/v1/me/muted-sources/${encodeURIComponent(muted_key)}`, {
     method: "DELETE",
     token,
   });
+  clearApiCache();
+  return res;
 }
 
-export function reportBroken(token, itemId, reason = "") {
-  return apiFetch(`/api/v1/items/${encodeURIComponent(itemId)}/report-broken`, {
+export async function reportBroken(token, itemId, reason = "") {
+  const res = await apiFetch(`/api/v1/items/${encodeURIComponent(itemId)}/report-broken`, {
     method: "POST",
     token,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ reason: reason || null }),
   });
+  clearApiCache();
+  return res;
 }
 
-export function deleteAccount(token) {
-  return apiFetch("/api/v1/me", { method: "DELETE", token });
+export async function deleteAccount(token) {
+  const res = await apiFetch("/api/v1/me", { method: "DELETE", token });
+  clearApiCache();
+  return res;
 }
 
 export function verifyTurnstile(token) {

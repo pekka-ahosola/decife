@@ -1,0 +1,114 @@
+{
+  "editions": [
+    {
+      "id": "01-signal-lime",
+      "name": "Signal Lime",
+      "tagline": "Heritage Decife lime gradient, tuned for crisp contrast on dark and light.",
+      "preservesPaths": true,
+      "recommended": true,
+      "accentHex": "#b6fc4f",
+      "dark": "/assets/logos/01-signal-lime-dark.svg",
+      "light": "/assets/logos/01-signal-lime-light.svg",
+      "icon": "/assets/logos/01-signal-lime-icon.svg"
+    },
+    {
+      "id": "02-manifest-green",
+      "name": "Manifest Green",
+      "tagline": "Pure MANIFEST Accent 1 & 7 vertical gradient with matching green i-dot.",
+      "preservesPaths": true,
+      "recommended": false,
+      "accentHex": "#33cc00",
+      "dark": "/assets/logos/02-manifest-green-dark.svg",
+      "light": "/assets/logos/02-manifest-green-light.svg",
+      "icon": "/assets/logos/02-manifest-green-icon.svg"
+    },
+    {
+      "id": "03-nordic-prism",
+      "name": "Nordic Prism",
+      "tagline": "Modern 3-stop spectrum: Cobalt \u2192 Electric Cyan \u2192 Signal Lime.",
+      "preservesPaths": true,
+      "recommended": false,
+      "accentHex": "#27eff4",
+      "dark": "/assets/logos/03-nordic-prism-dark.svg",
+      "light": "/assets/logos/03-nordic-prism-light.svg",
+      "icon": "/assets/logos/03-nordic-prism-icon.svg"
+    },
+    {
+      "id": "04-quad-signal",
+      "name": "Quad Signal",
+      "tagline": "Four vertical stripes for Events, Jobs, Opportunities, and Deals.",
+      "preservesPaths": true,
+      "recommended": false,
+      "accentHex": "#3366ff",
+      "dark": "/assets/logos/04-quad-signal-dark.svg",
+      "light": "/assets/logos/04-quad-signal-light.svg",
+      "icon": "/assets/logos/04-quad-signal-icon.svg"
+    },
+    {
+      "id": "05-cobalt-cyan",
+      "name": "Cobalt Cyan",
+      "tagline": "Executive calm precision pairing Cobalt blue with electric Nordic cyan.",
+      "preservesPaths": true,
+      "recommended": false,
+      "accentHex": "#3366ff",
+      "dark": "/assets/logos/05-cobalt-cyan-dark.svg",
+      "light": "/assets/logos/05-cobalt-cyan-light.svg",
+      "icon": "/assets/logos/05-cobalt-cyan-icon.svg"
+    },
+    {
+      "id": "06-aurora-nordic",
+      "name": "Aurora Nordic",
+      "tagline": "Helsinki night-sky gradient: Cyan \u2192 Emerald \u2192 Violet.",
+      "preservesPaths": true,
+      "recommended": false,
+      "accentHex": "#c626dd",
+      "dark": "/assets/logos/06-aurora-nordic-dark.svg",
+      "light": "/assets/logos/06-aurora-nordic-light.svg",
+      "icon": "/assets/logos/06-aurora-nordic-icon.svg"
+    },
+    {
+      "id": "07-amber-spark",
+      "name": "Amber Spark",
+      "tagline": "Warm editorial energy from Coral Orange to Solar Yellow.",
+      "preservesPaths": true,
+      "recommended": false,
+      "accentHex": "#ff6633",
+      "dark": "/assets/logos/07-amber-spark-dark.svg",
+      "light": "/assets/logos/07-amber-spark-light.svg",
+      "icon": "/assets/logos/07-amber-spark-icon.svg"
+    },
+    {
+      "id": "08-magenta-pulse",
+      "name": "Magenta Pulse",
+      "tagline": "Bold studio contrast blending MANIFEST Magenta and Violet.",
+      "preservesPaths": true,
+      "recommended": false,
+      "accentHex": "#ec008c",
+      "dark": "/assets/logos/08-magenta-pulse-dark.svg",
+      "light": "/assets/logos/08-magenta-pulse-light.svg",
+      "icon": "/assets/logos/08-magenta-pulse-icon.svg"
+    },
+    {
+      "id": "09-folded-ribbon",
+      "name": "Folded Ribbon",
+      "tagline": "Exploratory dimensional fold & top sheen inside the bookmark silhouette.",
+      "preservesPaths": false,
+      "recommended": false,
+      "accentHex": "#9ef73a",
+      "dark": "/assets/logos/09-folded-ribbon-dark.svg",
+      "light": "/assets/logos/09-folded-ribbon-light.svg",
+      "icon": "/assets/logos/09-folded-ribbon-icon.svg"
+    },
+    {
+      "id": "10-monolith-dot",
+      "name": "Monolith Dot",
+      "tagline": "Exploratory architectural frame with inner Signal Lime chevron & green i-dot.",
+      "preservesPaths": false,
+      "recommended": false,
+      "accentHex": "#7cf77c",
+      "dark": "/assets/logos/10-monolith-dot-dark.svg",
+      "light": "/assets/logos/10-monolith-dot-light.svg",
+      "icon": "/assets/logos/10-monolith-dot-icon.svg"
+    }
+  ]
+}

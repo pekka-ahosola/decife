@@ -1,12 +1,26 @@
 // Decife Design Lab Switcher — shown on non-production preview hosts (or ?lab=1)
 // Focuses on 2 core Decife views + 4 vertical spin-offs, with older experiments tucked in More ▾.
 
-import { el } from "./format.js";
-import { isLabHost } from "./state.js";
+import { el } from "./format.js?v=13";
+import { isLabHost } from "./state.js?v=13";
 
 const CORE_VIEWS = [
+  { id: "flagship", label: "Flagship ✦", desc: "Modern Nordic tech startup UI with colored logo system" },
   { id: "google", label: "Search First", desc: "Clean Google-style search & today highlights" },
   { id: "current", label: "Feed View", desc: "Refined MANIFEST feed grid & wallpapers" },
+];
+
+const LOGO_EDITIONS = [
+  { id: "01-signal-lime", label: "01 Signal Lime" },
+  { id: "02-manifest-green", label: "02 Manifest Green" },
+  { id: "03-nordic-prism", label: "03 Nordic Prism" },
+  { id: "04-quad-signal", label: "04 Quad Signal" },
+  { id: "05-cobalt-cyan", label: "05 Cobalt Cyan" },
+  { id: "06-aurora-nordic", label: "06 Aurora Nordic" },
+  { id: "07-amber-spark", label: "07 Amber Spark" },
+  { id: "08-magenta-pulse", label: "08 Magenta Pulse" },
+  { id: "09-folded-ribbon", label: "09 Folded Ribbon" },
+  { id: "10-monolith-dot", label: "10 Monolith Dot" },
 ];
 
 const SPINOFF_VIEWS = [
@@ -25,6 +39,19 @@ const ARCHIVE_VIEWS = [
 ];
 
 const ALL_VIEWS = [...CORE_VIEWS, ...SPINOFF_VIEWS, ...ARCHIVE_VIEWS];
+
+function readLogoEdition() {
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("logo");
+    if (q && LOGO_EDITIONS.some((l) => l.id === q)) return q;
+    const saved = localStorage.getItem("decife_logo_edition");
+    if (saved && LOGO_EDITIONS.some((l) => l.id === saved)) return saved;
+  } catch {
+    // ignore
+  }
+  return "01-signal-lime";
+}
 
 export function mountSwitcher(store) {
   const existing = document.getElementById("design-lab-bar");
@@ -82,6 +109,28 @@ export function mountSwitcher(store) {
       return;
     }
 
+    const activeLogo = readLogoEdition();
+    const logoSelect = el(
+      "select",
+      {
+        className: "lab-more-select",
+        "aria-label": "Flagship logo edition",
+        title: "Switch colored SVG logo edition",
+        onchange: (e) => {
+          const edition = e.target.value;
+          try {
+            localStorage.setItem("decife_logo_edition", edition);
+          } catch {
+            // ignore
+          }
+          window.dispatchEvent(new CustomEvent("decife:logo-change", { detail: { edition } }));
+        },
+      },
+      LOGO_EDITIONS.map((l) =>
+        el("option", { value: l.id, selected: activeLogo === l.id }, `Logo: ${l.label}`)
+      )
+    );
+
     const isArchiveActive = ARCHIVE_VIEWS.some((v) => v.id === store.state.view);
     const moreSelect = el(
       "select",
@@ -105,6 +154,8 @@ export function mountSwitcher(store) {
       el("div", { className: "lab-bar-inner" }, [
         el("span", { className: "lab-badge" }, "Decife"),
         el("div", { className: "lab-pills", role: "tablist", "aria-label": "Core Decife views" }, CORE_VIEWS.map(renderPill)),
+        el("span", { className: "lab-divider", "aria-hidden": "true" }),
+        logoSelect,
         el("span", { className: "lab-divider", "aria-hidden": "true" }),
         el("span", { className: "lab-badge lab-badge-spinoff" }, "Spin-offs"),
         el("div", { className: "lab-pills", role: "tablist", "aria-label": "Single-vertical spin-offs" }, SPINOFF_VIEWS.map(renderPill)),

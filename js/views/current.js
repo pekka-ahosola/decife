@@ -54,7 +54,12 @@ function extractLivePills(state) {
   const todayEvents =
     counts.events_today ?? counts.today_events ?? s.events_today ?? s.today_events ?? null;
   const weekDeadlines =
-    counts.deadlines_this_week ?? counts.week_deadlines ?? s.deadlines_this_week ?? null;
+    counts.week_job_deadlines ??
+    s.week_job_deadlines ??
+    counts.deadlines_this_week ??
+    counts.week_deadlines ??
+    s.deadlines_this_week ??
+    null;
   const activeDeals =
     counts.active_deals ?? counts.deals_active ?? s.active_deals ?? state.categories?.DEAL ?? null;
 
@@ -66,10 +71,12 @@ function extractLivePills(state) {
     });
   }
   if (typeof weekDeadlines === "number" && weekDeadlines > 0) {
+    const isJobMetric =
+      typeof (counts.week_job_deadlines ?? s.week_job_deadlines) === "number";
     pills.push({
-      label: `${weekDeadlines} ${weekDeadlines === 1 ? "deadline" : "deadlines"} this week`,
-      dot: CAT_DOT_VAR.OPPORTUNITY,
-      filters: { tab: "OPPORTUNITY", timeframe: "week" },
+      label: `${weekDeadlines} ${isJobMetric ? "job " : ""}${weekDeadlines === 1 ? "deadline" : "deadlines"} this week`,
+      dot: isJobMetric ? CAT_DOT_VAR.JOB : CAT_DOT_VAR.OPPORTUNITY,
+      filters: { tab: isJobMetric ? "JOB" : "OPPORTUNITY", timeframe: "week" },
     });
   }
   if (typeof activeDeals === "number" && activeDeals > 0) {

@@ -1,22 +1,23 @@
 // Decife Public Beta v0.1 — Multi-View Shell Entrypoint
 
-import { createModals } from "./core/modals.js?v=12";
-import { VIEW_IDS, createStore } from "./core/state.js?v=12";
-import { mountSwitcher } from "./core/switcher.js?v=12";
-import { initTelemetry, track } from "./telemetry.js?v=12";
+import { createModals } from "./core/modals.js?v=13";
+import { VIEW_IDS, createStore } from "./core/state.js?v=13";
+import { mountSwitcher } from "./core/switcher.js?v=13";
+import { initTelemetry, track } from "./telemetry.js?v=13";
 
 const VIEW_LOADERS = {
-  current: () => import("./views/current.js?v=12"),
-  google: () => import("./views/google.js?v=12"),
-  mvp: () => import("./views/mvp.js?v=12"),
-  broadsheet: () => import("./views/broadsheet.js?v=12"),
-  radar: () => import("./views/radar.js?v=12"),
-  pulse: () => import("./views/pulse.js?v=12"),
-  nayttamo: () => import("./views/nayttamo.js?v=12"),
-  menoo: () => import("./views/menoo.js?v=12"),
-  duunio: () => import("./views/duunio.js?v=12"),
-  alehaukka: () => import("./views/alehaukka.js?v=12"),
-  tuore: () => import("./views/tuore.js?v=12"),
+  flagship: () => import("./views/flagship.js?v=13"),
+  current: () => import("./views/current.js?v=13"),
+  google: () => import("./views/google.js?v=13"),
+  mvp: () => import("./views/mvp.js?v=13"),
+  broadsheet: () => import("./views/broadsheet.js?v=13"),
+  radar: () => import("./views/radar.js?v=13"),
+  pulse: () => import("./views/pulse.js?v=13"),
+  nayttamo: () => import("./views/nayttamo.js?v=13"),
+  menoo: () => import("./views/menoo.js?v=13"),
+  duunio: () => import("./views/duunio.js?v=13"),
+  alehaukka: () => import("./views/alehaukka.js?v=13"),
+  tuore: () => import("./views/tuore.js?v=13"),
 };
 
 const store = createStore();
@@ -35,7 +36,7 @@ let currentUnmount = null;
 let mountSeq = 0;
 
 function ensureViewCss(viewId) {
-  const href = `/styles/views/${viewId}.css?v=12`;
+  const href = `/styles/views/${viewId}.css?v=13`;
   if (viewSheet && viewSheet.getAttribute("href") !== href) {
     viewSheet.setAttribute("href", href);
   }
@@ -43,7 +44,7 @@ function ensureViewCss(viewId) {
 }
 
 async function mountView(viewId) {
-  const target = VIEW_IDS.includes(viewId) ? viewId : "current";
+  const target = VIEW_IDS.includes(viewId) ? viewId : "flagship";
   if (target === currentViewId) return;
   const seq = ++mountSeq;
   ensureViewCss(target);

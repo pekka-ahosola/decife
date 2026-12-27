@@ -1,6 +1,6 @@
 // Decife Public Beta v0.1 — Shared Modals, Action Popover & Toasts (used by all 6 views)
 
-import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js";
+import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=13";
 import {
   renderGoogleGisButton,
   signInWithEmail,
@@ -9,7 +9,7 @@ import {
   signUpWithEmail,
 } from "../auth.js";
 import { CONFIG } from "../config.js";
-import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js";
+import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=13";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -24,8 +24,8 @@ import {
   pickSummary,
   safeExternalUrl,
   svgIcon,
-} from "./format.js";
-import { applyCustomWallpaper, applyThemeAndWallpaper } from "./state.js";
+} from "./format.js?v=13";
+import { applyCustomWallpaper, applyThemeAndWallpaper } from "./state.js?v=13";
 
 export function createModals(store) {
   const backdrop = document.getElementById("modal-backdrop");

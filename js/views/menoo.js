@@ -1,7 +1,7 @@
 // Spin-Off 1: Menoo — Visual Events Calendar (EVENT only)
 // Independent brand shell with "Powered by Decife" footer.
 
-import { getIcsUrl, listItems } from "../api.js?v=12";
+import { getIcsUrl, listItems } from "../api.js?v=13";
 import {
   addDaysIso,
   el,
@@ -11,8 +11,8 @@ import {
   pickSummary,
   renderLogoImg,
   safeExternalUrl,
-} from "../core/format.js?v=12";
-import { applyThemeAndWallpaper } from "../core/state.js?v=12";
+} from "../core/format.js?v=13";
+import { applyThemeAndWallpaper } from "../core/state.js?v=13";
 
 const CITIES = ["", "Helsinki", "Espoo", "Vantaa", "Online"];
 const VIBE_PILLS = [
