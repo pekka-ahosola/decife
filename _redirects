@@ -1,1 +1,1 @@
-/item/:id /?item=:id 302
+/item/* / 302
