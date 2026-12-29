@@ -14,7 +14,7 @@
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#111316" : "#f7f8fa");
     var sheet = document.getElementById("view-stylesheet");
-    if (sheet) sheet.setAttribute("href", "/styles/views/" + viewId + ".css?v=17");
+    if (sheet) sheet.setAttribute("href", "/styles/views/" + viewId + ".css?v=18");
     if (w === "custom") {
       var custom = localStorage.getItem("decife_custom_wallpaper") || "";
       if (custom.indexOf("https://") === 0 || custom.indexOf("http://") === 0 || custom.indexOf("data:image/") === 0) {

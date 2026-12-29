@@ -16,14 +16,14 @@ import {
   putProfile,
   reportBroken,
   unmuteSource,
-} from "../api.js?v=17";
-import { getSession, onAuthChange, popPendingAction, queuePendingAction } from "../auth.js?v=17";
+} from "../api.js?v=18";
+import { getSession, onAuthChange, popPendingAction, queuePendingAction } from "../auth.js?v=18";
 import {
   recordCardActionForSurvey,
   recordTabChange,
   track,
-} from "../telemetry.js?v=17";
-import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=17";
+} from "../telemetry.js?v=18";
+import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=18";
 
 export const VIEW_IDS = ["decife", "nayttamo"];
 export const DEFAULT_VIEW = "decife";

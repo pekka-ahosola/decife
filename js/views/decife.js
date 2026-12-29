@@ -3,7 +3,7 @@
 // Deduplicated News wire, Opportunities, For You overview) into one cohesive platform.
 // Security: ZERO innerHTML on scraped content; DOM built via el()/textContent + safeExternalUrl().
 
-import { listItems, sendSearchFeedback } from "../api.js?v=17";
+import { listItems, sendSearchFeedback } from "../api.js?v=18";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -23,8 +23,8 @@ import {
   renderLogoImg,
   safeExternalUrl,
   svgIcon,
-} from "../core/format.js?v=17";
-import { track } from "../telemetry.js?v=17";
+} from "../core/format.js?v=18";
+import { track } from "../telemetry.js?v=18";
 
 /* ==================== SHARED CONSTANTS ==================== */
 
