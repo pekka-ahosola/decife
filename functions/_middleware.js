@@ -39,6 +39,11 @@ export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
 
+  // Always allow ACME / SSL domain control validation paths through untouched
+  if (url.pathname.startsWith("/.well-known/")) {
+    return context.next();
+  }
+
   // Canonicalize www.decife.com -> decife.com so OAuth & Turnstile always match apex origin
   if (url.hostname === "www.decife.com") {
     url.hostname = "decife.com";
