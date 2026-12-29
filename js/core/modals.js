@@ -120,8 +120,9 @@ export function createModals(store) {
     dialog.appendChild(node);
     backdrop.hidden = false;
     document.body.classList.add("modal-open");
-    const firstFocus = dialog.querySelector(FOCUSABLE_SEL);
-    (firstFocus || dialog).focus();
+    window.requestAnimationFrame(() => {
+      if (!backdrop.hidden) dialog.focus();
+    });
   }
 
   backdrop.addEventListener("click", (e) => {

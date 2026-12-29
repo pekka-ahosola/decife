@@ -228,11 +228,12 @@ function cardA11y(onActivate) {
     tabindex: "0",
     role: "button",
     onkeydown: (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
+      if (e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
       if (e.target && e.target !== e.currentTarget && e.target.closest("a, button, input, select, textarea")) {
         return;
       }
       e.preventDefault();
+      e.stopPropagation();
       onActivate();
     },
   };
