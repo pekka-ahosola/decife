@@ -1,6 +1,7 @@
 /* Decife — New Year 2027 Launch Countdown Styles */
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;

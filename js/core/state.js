@@ -370,13 +370,8 @@ export function createStore() {
     emit("meta");
   }
 
-  async function refreshWeather(cityOverride) {
-    const city = cityOverride || state.city || state.profile.location_area || "Helsinki";
-    const w = await fetchWeather(city);
-    if (w) {
-      state.weather = w;
-      emit("weather");
-    }
+  async function refreshWeather() {
+    // Weather strip removed from streamlined homepage; keep no-op for API compatibility.
   }
 
   function syncActionState(actionState) {
