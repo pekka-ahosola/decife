@@ -82,6 +82,7 @@ export function listItems(
     city,
     district,
     free_only,
+    paid_only,
     is_remote,
     lang,
     tag,
@@ -110,6 +111,7 @@ export function listItems(
   if (city) params.set("city", city);
   if (district) params.set("district", district);
   if (free_only) params.set("free_only", "true");
+  if (paid_only) params.set("paid_only", "true");
   if (is_remote) params.set("is_remote", "true");
   if (lang) params.set("lang", lang);
   if (tag) params.set("tag", tag);
@@ -325,6 +327,39 @@ export async function fetchWeather(cityOrArea = "Helsinki") {
 
 export const fetchHelsinkiWeather = () => fetchWeather("Helsinki");
 
+function _pickUpcomingCalendarDate(item) {
+  if (!item || item.category === "NEWS" || item.category === "DEAL") return null;
+  let today = "";
+  try {
+    today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Helsinki",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    today = new Date().toISOString().slice(0, 10);
+  }
+  if (item.category === "EVENT") {
+    if (Array.isArray(item.occurrences) && item.occurrences.length) {
+      const future = item.occurrences
+        .filter((o) => o && o.event_date && String(o.event_date).slice(0, 10) >= today)
+        .sort((a, b) => `${a.event_date} ${a.event_time || "99:99"}`.localeCompare(`${b.event_date} ${b.event_time || "99:99"}`));
+      if (future.length) return { date: String(future[0].event_date).slice(0, 10), time: future[0].event_time || null };
+    }
+    const evDate = String(item.event_date || "").slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(evDate) && evDate >= today) {
+      return { date: evDate, time: item.event_time || null };
+    }
+    return null;
+  }
+  const dl = String(item.deadline || item.event_date || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dl) && dl >= today) {
+    return { date: dl, time: null };
+  }
+  return null;
+}
+
 export function buildGoogleCalendarUrl(item) {
   const isJob = item.category === "JOB";
   const title = isJob ? `Deadline: ${item.title || "Role"}` : item.title || "Event";
@@ -340,17 +375,16 @@ export function buildGoogleCalendarUrl(item) {
   });
   if (location) params.set("location", location);
 
-  const dateStr = (item.event_date || item.deadline || "").slice(0, 10);
+  const occ = _pickUpcomingCalendarDate(item);
+  const dateStr = occ ? occ.date : "";
+  const timeStr = occ ? occ.time : null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     const compact = dateStr.replace(/-/g, "");
-    if (!isJob && item.event_time && /^\d{1,2}:\d{2}/.test(item.event_time)) {
-      const [hh, mm] = item.event_time.split(":").map((v) => v.padStart(2, "0"));
+    if (!isJob && timeStr && /^\d{1,2}:\d{2}/.test(timeStr)) {
+      const [hh, mm] = timeStr.split(":").map((v) => v.padStart(2, "0"));
       const start = `${compact}T${hh}${mm}00`;
       const endHour = String((parseInt(hh, 10) + 2) % 24).padStart(2, "0");
-      const endDate =
-        parseInt(hh, 10) + 2 >= 24
-          ? new Date(`${dateStr}T12:00:00Z`)
-          : null;
+      const endDate = parseInt(hh, 10) + 2 >= 24 ? new Date(`${dateStr}T12:00:00Z`) : null;
       let endCompact = compact;
       if (endDate) {
         endDate.setUTCDate(endDate.getUTCDate() + 1);

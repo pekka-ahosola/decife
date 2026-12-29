@@ -99,6 +99,17 @@ export async function signUpWithEmail(email, password, captchaToken = "") {
   return data;
 }
 
+export async function resetPasswordForEmail(email, captchaToken = "") {
+  const options = {
+    redirectTo: `${window.location.origin}/`,
+  };
+  if (captchaToken) {
+    options.captchaToken = captchaToken;
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(email, options);
+  if (error) throw error;
+}
+
 export async function signOut() {
   await supabase.auth.signOut();
 }

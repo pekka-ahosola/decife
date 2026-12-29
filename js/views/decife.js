@@ -3,7 +3,7 @@
 // Deduplicated News wire, Opportunities, For You overview) into one cohesive platform.
 // Security: ZERO innerHTML on scraped content; DOM built via el()/textContent + safeExternalUrl().
 
-import { getIcsUrl, listItems, sendSearchFeedback } from "../api.js?v=14";
+import { getIcsUrl, listItems, sendSearchFeedback } from "../api.js?v=15";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -27,8 +27,8 @@ import {
   renderLogoImg,
   safeExternalUrl,
   svgIcon,
-} from "../core/format.js?v=14";
-import { track } from "../telemetry.js?v=14";
+} from "../core/format.js?v=15";
+import { track } from "../telemetry.js?v=15";
 
 /* ==================== SHARED CONSTANTS ==================== */
 
@@ -199,12 +199,43 @@ function isMultiDayOngoing(item) {
 function parseEventPriceValue(item) {
   if (item.is_free === true) return 0;
   const raw = String(item.price_or_salary || "").trim();
-  if (!raw) return 999999;
+  if (!raw) return null;
   const low = raw.toLowerCase();
   if (low.includes("free") || low.includes("maksuton") || low.includes("ilmainen")) return 0;
-  const m = raw.replace(/\s+/g, "").match(/(\d+(?:[.,]\d+)?)/);
-  if (m) return parseFloat(m[1].replace(",", "."));
-  return 999998;
+  const withoutPct = raw.replace(/-?\d+(?:[.,]\d+)?\s*%/g, " ");
+  const euroMatch = withoutPct.match(/(?:€\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:€|eur)\b)/i);
+  if (euroMatch) {
+    const val = parseFloat((euroMatch[1] || euroMatch[2]).replace(",", "."));
+    return Number.isFinite(val) ? val : null;
+  }
+  const plainMatch = withoutPct.replace(/\s+/g, "").match(/^(\d+(?:[.,]\d+)?)$/);
+  if (plainMatch) {
+    const val = parseFloat(plainMatch[1].replace(",", "."));
+    return Number.isFinite(val) ? val : null;
+  }
+  return null;
+}
+
+function compareNullableNum(aVal, bVal, desc = false) {
+  if (aVal === null && bVal === null) return 0;
+  if (aVal === null) return 1;
+  if (bVal === null) return -1;
+  return desc ? bVal - aVal : aVal - bVal;
+}
+
+function cardA11y(onActivate) {
+  return {
+    tabindex: "0",
+    role: "button",
+    onkeydown: (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if (e.target && e.target !== e.currentTarget && e.target.closest("a, button, input, select, textarea")) {
+        return;
+      }
+      e.preventDefault();
+      onActivate();
+    },
+  };
 }
 
 function formatEventPriceLabel(item) {
@@ -346,41 +377,53 @@ function shiftMonth(ym, delta) {
 
 function parseDealPricing(item) {
   const priceStr = String(item.price_or_salary || "").trim();
-  const textBlob = `${priceStr} ${item.title || ""} ${item.summary_en || item.summary || ""}`;
+  const titleStr = String(item.title || "");
+  const textBlob = `${priceStr} ${titleStr} ${item.summary_en || item.summary || ""}`;
   let salePrice = null;
   let regularPrice = null;
   let discountPct = null;
 
-  const wasMatch = priceStr.match(/^\s*([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*€?\s*\(was\s*([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*€?\)/i);
+  // Strip percentage expressions so "-20%" or "50% off" can never be mistaken for euro prices.
+  const priceNoPct = priceStr.replace(/[-−–]?\s*\d{1,3}(?:[.,]\d+)?\s*%/g, " ").trim();
+
+  // Match explicit "€X (was €Y)" or "X € (was Y €)" in either symbol position.
+  const wasMatch = priceNoPct.match(
+    /(?:€\s*([\d\s\u00a0]+(?:[.,]\d{1,2})?)|([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*(?:€|eur))\s*\(\s*(?:was|norm\.?|ovh|regular)\s*(?:€\s*([\d\s\u00a0]+(?:[.,]\d{1,2})?)|([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*(?:€|eur))\s*\)/i
+  );
   if (wasMatch) {
-    salePrice = parseEuro(wasMatch[1]);
-    regularPrice = parseEuro(wasMatch[2]);
+    salePrice = parseEuro(wasMatch[1] || wasMatch[2]);
+    regularPrice = parseEuro(wasMatch[3] || wasMatch[4]);
   } else {
-    const titleEuro = String(item.title || "").match(/(?<![\d.,])(\d{1,4}(?:[.,]\d{1,2})?)\s*€/);
-    if (priceStr) {
-      const firstEuro = priceStr.match(/([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*€?/);
-      if (firstEuro) salePrice = parseEuro(firstEuro[1]);
+    const firstEuro = priceNoPct.match(/(?:€\s*([\d\s\u00a0]+(?:[.,]\d{1,2})?)|([\d\s\u00a0]+(?:[.,]\d{1,2})?)\s*(?:€|eur)\b)/i);
+    if (firstEuro) {
+      salePrice = parseEuro(firstEuro[1] || firstEuro[2]);
     }
+    const titleNoPct = titleStr.replace(/[-−–]?\s*\d{1,3}(?:[.,]\d+)?\s*%/g, " ");
+    const titleEuro = titleNoPct.match(/(?:€\s*(\d{1,4}(?:[.,]\d{1,2})?)|(?<![\d.,])(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:€|eur)\b)/i);
     if (titleEuro) {
-      const tVal = parseEuro(titleEuro[1]);
+      const tVal = parseEuro(titleEuro[1] || titleEuro[2]);
       if (tVal !== null && (salePrice === null || (salePrice > tVal && String(Math.round(salePrice)).endsWith(String(Math.round(tVal)))))) {
         salePrice = tVal;
       }
     }
   }
 
-  const pctMatch = priceStr.match(/-\s*(\d{1,2})\s*%/) || textBlob.match(/(?:^|[\s(])-\s*(\d{1,2})\s*%/);
+  const pctMatch =
+    priceStr.match(/[-−–]\s*(\d{1,2})\s*%/) ||
+    textBlob.match(/(?:^|[\s(])[-−–]\s*(\d{1,2})\s*%/);
   if (pctMatch) {
     const pct = parseInt(pctMatch[1], 10);
     if (pct >= 1 && pct <= 99) discountPct = pct;
   }
 
+  // Only derive discountPct when the source explicitly provides BOTH salePrice and regularPrice.
+  // Never synthesize/fabricate regularPrice from a percentage!
   if (salePrice !== null && regularPrice !== null && regularPrice > salePrice) {
     if (discountPct === null) {
       discountPct = Math.round(((regularPrice - salePrice) / regularPrice) * 100);
     }
-  } else if (salePrice !== null && discountPct !== null && discountPct < 99 && regularPrice === null) {
-    regularPrice = Math.round((salePrice / (1 - discountPct / 100)) * 100) / 100;
+  } else if (regularPrice !== null && salePrice !== null && regularPrice <= salePrice) {
+    regularPrice = null;
   }
 
   const savingsEur =
@@ -388,8 +431,8 @@ function parseDealPricing(item) {
       ? Math.round((regularPrice - salePrice) * 100) / 100
       : null;
 
-  const isFree = item.is_free === true || /free\s*-?100%/i.test(priceStr);
-  const hasComparison = regularPrice !== null || discountPct !== null;
+  const isFree = item.is_free === true || /free\s*[-−–]?100%/i.test(priceStr);
+  const hasComparison = Boolean(regularPrice !== null && salePrice !== null && regularPrice > salePrice);
   return { salePrice, regularPrice, discountPct, savingsEur, isFree, hasComparison };
 }
 
@@ -542,14 +585,11 @@ export function mount(rootEl, store, modals) {
   let searchDebounce = null;
 
   // ---- Per-Tab Specialized State ----
-  // Events (Menoo-powered)
+  // Events (Menoo-powered) — filters live in store.state so buttons never drift out of sync!
   const ev = {
     view: store.state.eventsLayout === "calendar" ? "week" : "cards", // cards | week | month | day
     anchorIso: todayIso,
     monthYm: todayIso.slice(0, 7),
-    vibe: "curated",
-    price: "all", // all | free | paid
-    sort: "time", // time | price_asc | price_desc | location
     ongoingExpanded: false,
     calLoading: false,
     calError: "",
@@ -557,6 +597,21 @@ export function mount(rootEl, store, modals) {
     calSeq: 0,
     calKey: "",
   };
+
+  function getActiveEventVibeId() {
+    const s = store.state;
+    if (s.audience === "students") return "students";
+    if (s.tag === "free-food") return "free-food";
+    if (s.tag === "music-culture") return "live-music";
+    if (s.includeNiche) return "all";
+    return "curated";
+  }
+
+  function getActiveEventPrice() {
+    if (store.state.freeOnly) return "free";
+    if (store.state.paidOnly) return "paid";
+    return "all";
+  }
 
   // Deals (Alehaukka-powered)
   const dl = {
@@ -574,17 +629,13 @@ export function mount(rootEl, store, modals) {
     seq: 0,
   };
 
-  // Jobs (Duunio-powered)
+  // Jobs (Duunio-powered) — city, isRemote, lang, timeframe, sort all live in store.state (server-side filtered!)
   const jb = {
-    city: "",
-    remoteOnly: false,
-    lang: "",
-    sort: "smart", // smart | deadline | newest | company | location
     loading: false,
     loadingMore: false,
     error: "",
     loaded: false,
-    loadedQuery: null,
+    loadedKey: "",
     items: [],
     total: 0,
     seq: 0,
@@ -611,6 +662,21 @@ export function mount(rootEl, store, modals) {
   // Saved tab local category filter
   let savedCatFilter = "ALL";
   let onboardBannerDismissed = false;
+
+  function resetLocalTabFilters() {
+    dl.cat = "All";
+    dl.priceCap = null;
+    dl.minPrice = "";
+    dl.maxPrice = "";
+    dl.drop = "all";
+    dl.sort = "pct_desc";
+    nw.source = "All";
+    nw.lang = "";
+    nw.topic = "";
+    nw.dedup = true;
+    nw.sort = "newest";
+    savedCatFilter = "ALL";
+  }
 
   /* ==================== PERSISTENT SHELL ==================== */
 
@@ -688,8 +754,23 @@ export function mount(rootEl, store, modals) {
       "aria-label": "Decife Home",
       onclick: () => {
         searchInput.value = "";
+        resetLocalTabFilters();
         store.setFilters(
-          { tab: "FOR_YOU", q: "", city: "", district: "", freeOnly: false, isRemote: false, timeframe: "", tag: "", lang: "", sort: "" },
+          {
+            tab: "FOR_YOU",
+            q: "",
+            city: "",
+            district: "",
+            freeOnly: false,
+            paidOnly: false,
+            isRemote: false,
+            timeframe: "",
+            tag: "",
+            audience: "",
+            includeNiche: false,
+            lang: "",
+            sort: "",
+          },
           { reload: true, push: true }
         );
       },
@@ -799,8 +880,19 @@ export function mount(rootEl, store, modals) {
     if (ev.view === "week") dateTo = addDaysIso(ev.anchorIso, 6);
     else if (ev.view === "month") [dateFrom, dateTo] = monthBounds(ev.monthYm);
 
-    const vibeSpec = EVENT_VIBES.find((v) => v.id === ev.vibe) || EVENT_VIBES[0];
-    const key = [dateFrom, dateTo, ev.vibe, store.state.city, store.state.q, store.token() ? "a" : "g"].join("|");
+    const s = store.state;
+    const key = [
+      dateFrom,
+      dateTo,
+      s.audience,
+      s.tag,
+      s.includeNiche ? "1" : "0",
+      s.freeOnly ? "1" : "0",
+      s.paidOnly ? "1" : "0",
+      s.city,
+      s.q,
+      store.token() ? "a" : "g",
+    ].join("|");
     if (!force && ev.calKey === key && ev.calItems.length) {
       renderMain();
       return;
@@ -813,7 +905,7 @@ export function mount(rootEl, store, modals) {
     renderMain();
 
     try {
-      const params = {
+      const baseParams = {
         category: "EVENT",
         date_from: dateFrom,
         date_to: dateTo,
@@ -821,14 +913,35 @@ export function mount(rootEl, store, modals) {
         limit: 200,
         sort: "date",
       };
-      if (store.state.city) params.city = store.state.city;
-      if (store.state.q) params.q = store.state.q;
-      if (vibeSpec.audience) params.audience = vibeSpec.audience;
-      if (vibeSpec.tag) params.tag = vibeSpec.tag;
-      if (vibeSpec.include_niche) params.include_niche = true;
-      const res = await listItems(params, store.token());
-      if (destroyed || seq !== ev.calSeq) return;
-      ev.calItems = res.items || [];
+      if (s.city) baseParams.city = s.city;
+      if (s.q) baseParams.q = s.q;
+      if (s.audience) baseParams.audience = s.audience;
+      if (s.tag) baseParams.tag = s.tag;
+      if (s.includeNiche) baseParams.include_niche = true;
+      if (s.freeOnly) baseParams.free_only = true;
+      if (s.paidOnly && !s.freeOnly) baseParams.paid_only = true;
+
+      const t = store.token();
+      const collected = [];
+      const seen = new Set();
+      let offset = 0;
+      let total = Infinity;
+      while (collected.length < total && offset < 1200) {
+        const res = await listItems({ ...baseParams, offset }, t);
+        if (destroyed || seq !== ev.calSeq) return;
+        const page = res.items || [];
+        if (typeof res.total === "number") total = res.total;
+        else total = collected.length + page.length;
+        for (const it of page) {
+          if (it && it.id && !seen.has(it.id)) {
+            seen.add(it.id);
+            collected.push(it);
+          }
+        }
+        if (page.length < 200) break;
+        offset += page.length;
+      }
+      ev.calItems = collected;
     } catch (err) {
       if (destroyed || seq !== ev.calSeq) return;
       ev.calError = err.message || "Could not load calendar events.";
@@ -880,27 +993,41 @@ export function mount(rootEl, store, modals) {
     }
   }
 
+  function buildJobQueryParams(offset = 0, limit = 100) {
+    const s = store.state;
+    const params = { category: "JOB", limit, offset };
+    if (s.q) params.q = s.q;
+    if (s.city) params.city = s.city;
+    if (s.isRemote) params.is_remote = true;
+    if (s.lang) params.lang = s.lang;
+    if (s.timeframe) params.timeframe = s.timeframe;
+    if (s.sort) params.sort = s.sort;
+    return params;
+  }
+
+  function getJobsKey() {
+    const s = store.state;
+    return [s.q, s.city, s.isRemote ? "1" : "0", s.lang, s.timeframe, s.sort, store.token() ? "a" : "g"].join("|");
+  }
+
   async function loadJobsData(force = false) {
-    const q = store.state.q || "";
-    if (!force && jb.loaded && jb.loadedQuery === q) {
+    const key = getJobsKey();
+    if (!force && jb.loaded && jb.loadedKey === key) {
       renderMain();
       return;
     }
     const seq = ++jb.seq;
     jb.loading = true;
     jb.error = "";
-    jb.loadedQuery = q;
+    jb.loadedKey = key;
     renderMain();
     try {
       const t = store.token();
-      const [p1, p2] = await Promise.all([
-        listItems({ category: "JOB", q: q || undefined, limit: 100, offset: 0 }, t),
-        !q ? listItems({ category: "JOB", limit: 100, offset: 100 }, t).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
-      ]);
+      const p1 = await listItems(buildJobQueryParams(0, 100), t);
       if (destroyed || seq !== jb.seq) return;
       const seen = new Set();
       const merged = [];
-      for (const it of [...(p1.items || []), ...(p2.items || [])]) {
+      for (const it of p1.items || []) {
         if (!it || !it.id || seen.has(it.id)) continue;
         seen.add(it.id);
         merged.push(it);
@@ -923,14 +1050,12 @@ export function mount(rootEl, store, modals) {
 
   async function loadMoreJobs() {
     if (jb.loadingMore || jb.items.length >= jb.total) return;
+    const seq = jb.seq;
     jb.loadingMore = true;
     renderMain();
     try {
-      const page = await listItems(
-        { category: "JOB", q: store.state.q || undefined, limit: 100, offset: jb.items.length },
-        store.token()
-      );
-      if (destroyed) return;
+      const page = await listItems(buildJobQueryParams(jb.items.length, 100), store.token());
+      if (destroyed || seq !== jb.seq) return;
       const seen = new Set(jb.items.map((j) => j.id));
       for (const it of page.items || []) {
         if (it && it.id && !seen.has(it.id)) {
@@ -943,7 +1068,7 @@ export function mount(rootEl, store, modals) {
     } catch (err) {
       modals.showToast(err.message || "Could not load more roles.");
     } finally {
-      if (!destroyed) {
+      if (!destroyed && seq === jb.seq) {
         jb.loadingMore = false;
         renderMain();
       }
@@ -1068,7 +1193,9 @@ export function mount(rootEl, store, modals) {
                 tId === "OPPORTUNITY" ||
                 tId === "SAVED" ||
                 (tId === "EVENT" && ev.view === "cards");
-              store.setFilters({ tab: tId }, { reload: needsStoreLoad, push: true });
+              searchInput.value = "";
+              resetLocalTabFilters();
+              store.setFilters({ tab: tId }, { reload: needsStoreLoad, push: true, keepQuery: false });
               ensureActiveTabData(false);
               updateSearchChrome();
               window.scrollTo({ top: 0, behavior: "instant" });
@@ -1230,7 +1357,7 @@ export function mount(rootEl, store, modals) {
             type: "button",
             className: "dc-scope-link",
             onclick: () => {
-              store.setFilters({ tab: "FOR_YOU" }, { reload: true, push: true });
+              store.setFilters({ tab: "FOR_YOU" }, { reload: true, push: true, keepQuery: true });
             },
           },
           `Search all of Decife for “${q}” →`
@@ -1286,6 +1413,7 @@ export function mount(rootEl, store, modals) {
             className: "btn-primary",
             onclick: () => {
               searchInput.value = "";
+              resetLocalTabFilters();
               store.resetFilters();
               ensureActiveTabData(true);
             },
@@ -1306,7 +1434,7 @@ export function mount(rootEl, store, modals) {
     const locStr = formatLocation(item) || formatCityShort(item);
     const summary = pickSummary(item, store.state.profile.preferred_languages);
 
-    return el("article", { className: "dc-card dc-event-card", onclick: () => modals.openItemDetail(item) }, [
+    return el("article", { className: "dc-card dc-event-card", ...cardA11y(() => modals.openItemDetail(item)), onclick: () => modals.openItemDetail(item) }, [
       el("div", { className: "dc-card-media" }, [
         makeImageEl(item.image_url, makeEventFallback(item), item.title, "dc-card-img"),
         el("div", { className: "dc-media-badges-top" }, [
@@ -1336,9 +1464,9 @@ export function mount(rootEl, store, modals) {
     const pricing = pricingOpt || parseDealPricing(raw);
     const productCat = productCatOpt || classifyProduct(raw);
     const storeName = cleanStoreName(raw);
-    const endsStr = raw.expires_at ? `Ends ${formatShortDate(raw.expires_at.slice(0, 10))}` : "";
+    const endsStr = raw.deadline ? `Ends ${formatShortDate(raw.deadline.slice(0, 10))}` : "";
 
-    return el("article", { className: "dc-deal-card", onclick: () => modals.openItemDetail(raw) }, [
+    return el("article", { className: "dc-deal-card", ...cardA11y(() => modals.openItemDetail(raw)), onclick: () => modals.openItemDetail(raw) }, [
       el("div", { className: "dc-deal-plate" }, [
         makeImageEl(raw.image_url, makeDealFallback(raw), raw.title, "dc-deal-img"),
         pricing.discountPct !== null
@@ -1378,7 +1506,7 @@ export function mount(rootEl, store, modals) {
     const city = formatCityShort(item);
     const salary = formatPrice(item);
 
-    return el("article", { className: "dc-job-row", onclick: () => modals.openItemDetail(item) }, [
+    return el("article", { className: "dc-job-row", ...cardA11y(() => modals.openItemDetail(item)), onclick: () => modals.openItemDetail(item) }, [
       makeCompanyBadge(item),
       el("div", { className: "dc-job-main" }, [
         el("div", { className: "dc-job-title-line" }, [
@@ -1457,7 +1585,7 @@ export function mount(rootEl, store, modals) {
     const summary = pickSummary(item, store.state.profile.preferred_languages);
     const loc = formatLocation(item) || formatCityShort(item);
 
-    return el("article", { className: "dc-card dc-opp-card", onclick: () => modals.openItemDetail(item) }, [
+    return el("article", { className: "dc-card dc-opp-card", ...cardA11y(() => modals.openItemDetail(item)), onclick: () => modals.openItemDetail(item) }, [
       el("div", { className: "dc-card-body" }, [
         el("div", { className: "dc-opp-top" }, [
           el("span", { className: "cat-pill" }, [
@@ -1500,7 +1628,7 @@ export function mount(rootEl, store, modals) {
       const city = formatCityShort(item);
       const dLeft = item.deadline ? daysUntil(item.deadline, todayIso) : null;
       const summary = pickSummary(item, store.state.profile.preferred_languages);
-      return el("article", { className: "dc-card dc-compact-job-card", onclick: () => modals.openItemDetail(item) }, [
+      return el("article", { className: "dc-card dc-compact-job-card", ...cardA11y(() => modals.openItemDetail(item)), onclick: () => modals.openItemDetail(item) }, [
         el("div", { className: "dc-card-body" }, [
           el("div", { className: "dc-compact-job-head" }, [
             makeCompanyBadge(item),
@@ -1530,7 +1658,7 @@ export function mount(rootEl, store, modals) {
     const { section, headline } = cleanHeadline(item.title);
     const summary = pickSummary(item, store.state.profile.preferred_languages);
     const pubMs = parseNewsPublishedMs(item);
-    return el("article", { className: "dc-card dc-news-mini-card", onclick: () => modals.openItemDetail(item) }, [
+    return el("article", { className: "dc-card dc-news-mini-card", ...cardA11y(() => modals.openItemDetail(item)), onclick: () => modals.openItemDetail(item) }, [
       el("div", { className: "dc-card-body" }, [
         el("div", { className: "dc-card-eyebrow" }, [
           el("span", { className: "tab-dot", style: "--dot:var(--cat-news)" }),
@@ -1579,9 +1707,8 @@ export function mount(rootEl, store, modals) {
           label: `${sugg.week_job_deadlines} job deadlines this week`,
           dot: "var(--cat-job)",
           onClick: () => {
-            jb.sort = "deadline";
-            store.setFilters({ tab: "JOB" }, { reload: false, push: true });
-            loadJobsData(false);
+            store.setFilters({ tab: "JOB", timeframe: "week", sort: "deadline" }, { reload: false, push: true });
+            loadJobsData(true);
           },
         });
       }
@@ -1699,8 +1826,11 @@ export function mount(rootEl, store, modals) {
     // Global Search results header
     if (s.q) {
       const visible = store.getVisibleItems();
-      const catCounts = {};
-      for (const it of visible) catCounts[it.category] = (catCounts[it.category] || 0) + 1;
+      const apiCounts = s.categoryCounts && Object.keys(s.categoryCounts).length ? s.categoryCounts : null;
+      const catCounts = apiCounts || {};
+      if (!apiCounts) {
+        for (const it of visible) catCounts[it.category] = (catCounts[it.category] || 0) + 1;
+      }
       nodes.push(
         el("div", { className: "dc-search-results-bar" }, [
           el("div", { className: "dc-search-summary" }, [
@@ -1708,7 +1838,7 @@ export function mount(rootEl, store, modals) {
             s.searchMode && s.searchMode !== "browse" ? el("span", { className: "dc-mode-pill" }, s.searchMode) : null,
           ].filter(Boolean)),
           el("div", { className: "dc-scope-pills" }, [
-            ...CATEGORY_ORDER.filter((c) => catCounts[c]).map((c) =>
+            ...CATEGORY_ORDER.filter((c) => catCounts[c] > 0).map((c) =>
               el(
                 "button",
                 {
@@ -1716,7 +1846,7 @@ export function mount(rootEl, store, modals) {
                   className: "dc-filter-pill",
                   onclick: () => {
                     const needsStoreLoad = c === "OPPORTUNITY" || (c === "EVENT" && ev.view === "cards");
-                    store.setFilters({ tab: c }, { reload: needsStoreLoad, push: true });
+                    store.setFilters({ tab: c }, { reload: needsStoreLoad, push: true, keepQuery: true });
                     ensureActiveTabData(true);
                   },
                 },
@@ -1828,16 +1958,18 @@ export function mount(rootEl, store, modals) {
 
   function filterCalendarEvents(rawList) {
     const visible = store.filterVisible(rawList);
+    const activePrice = getActiveEventPrice();
+    const sortMode = store.state.sort || "date";
     return visible
       .filter((it) => {
-        if (ev.price === "free" && it.is_free !== true) return false;
-        if (ev.price === "paid" && it.is_free === true) return false;
+        if (activePrice === "free" && it.is_free !== true) return false;
+        if (activePrice === "paid" && it.is_free === true) return false;
         return true;
       })
       .sort((a, b) => {
-        if (ev.sort === "price_asc") return parseEventPriceValue(a) - parseEventPriceValue(b);
-        if (ev.sort === "price_desc") return parseEventPriceValue(b) - parseEventPriceValue(a);
-        if (ev.sort === "location") return (a.location_venue || a.location_city || "zzz").localeCompare(b.location_venue || b.location_city || "zzz");
+        if (sortMode === "price_asc") return compareNullableNum(parseEventPriceValue(a), parseEventPriceValue(b), false);
+        if (sortMode === "price_desc") return compareNullableNum(parseEventPriceValue(a), parseEventPriceValue(b), true);
+        if (sortMode === "location") return (a.location_venue || a.location_city || "zzz").localeCompare(b.location_venue || b.location_city || "zzz");
         const da = `${a.event_date || "9999"} ${a.event_time || "99:99"}`;
         const db = `${b.event_date || "9999"} ${b.event_time || "99:99"}`;
         return da.localeCompare(db);
@@ -1850,7 +1982,11 @@ export function mount(rootEl, store, modals) {
     for (const it of list) {
       const start = (it.event_date || "").slice(0, 10);
       const end = (it.event_end_date || start).slice(0, 10);
-      if (start && start <= iso && iso <= end && !seen.has(it.id)) {
+      if (!start) continue;
+      // Overnight events ending the next day belong only on their start date.
+      const spanDays = daysBetweenIso(start, end);
+      const matches = spanDays <= 1 ? start === iso : start <= iso && iso <= end;
+      if (matches && !seen.has(it.id)) {
         seen.add(it.id);
         out.push(it);
       }
@@ -1860,6 +1996,8 @@ export function mount(rootEl, store, modals) {
 
   function renderEventsTab() {
     const s = store.state;
+    const activePrice = getActiveEventPrice();
+    const activeVibe = getActiveEventVibeId();
     const nodes = [];
     const crossBanner = buildCrossSearchBanner();
     if (crossBanner) nodes.push(crossBanner);
@@ -1922,14 +2060,13 @@ export function mount(rootEl, store, modals) {
           "button",
           {
             type: "button",
-            className: `dc-filter-pill${ev.price === val ? " active" : ""}`,
+            className: `dc-filter-pill${activePrice === val ? " active" : ""}`,
             onclick: () => {
-              ev.price = val;
-              if (ev.view === "cards") {
-                store.setFilters({ freeOnly: val === "free" });
-              } else {
-                renderMain();
-              }
+              store.setFilters(
+                { freeOnly: val === "free", paidOnly: val === "paid" },
+                { reload: ev.view === "cards" }
+              );
+              if (ev.view !== "cards") loadEventsCalendar(true);
             },
           },
           lbl
@@ -1943,20 +2080,16 @@ export function mount(rootEl, store, modals) {
         className: "dc-select",
         "aria-label": "Sort events",
         onchange: (e) => {
-          ev.sort = e.target.value;
-          if (ev.view === "cards") {
-            const apiSort = ev.sort === "time" ? "date" : "";
-            store.setFilters({ sort: apiSort });
-          } else {
-            renderMain();
-          }
+          store.setFilters({ sort: e.target.value }, { reload: ev.view === "cards" });
+          if (ev.view !== "cards") renderMain();
         },
       },
       [
-        el("option", { value: "time", selected: ev.sort === "time" }, "Sort: Soonest"),
-        el("option", { value: "price_asc", selected: ev.sort === "price_asc" }, "Sort: Price low → high"),
-        el("option", { value: "price_desc", selected: ev.sort === "price_desc" }, "Sort: Price high → low"),
-        el("option", { value: "location", selected: ev.sort === "location" }, "Sort: Location A–Z"),
+        el("option", { value: "", selected: !s.sort }, "Sort: Smart"),
+        el("option", { value: "date", selected: s.sort === "date" }, "Sort: Soonest"),
+        el("option", { value: "price_asc", selected: s.sort === "price_asc" }, "Sort: Price low → high"),
+        el("option", { value: "price_desc", selected: s.sort === "price_desc" }, "Sort: Price high → low"),
+        el("option", { value: "location", selected: s.sort === "location" }, "Sort: Location A–Z"),
       ]
     );
 
@@ -1967,7 +2100,7 @@ export function mount(rootEl, store, modals) {
       ])
     );
 
-    // Vibe pills strip (from Menoo)
+    // Vibe pills strip (synced to store.state so Students, Live music, Free food, All events work identically in Cards & Calendar)
     nodes.push(
       el(
         "div",
@@ -1977,14 +2110,17 @@ export function mount(rootEl, store, modals) {
             "button",
             {
               type: "button",
-              className: `dc-filter-pill${ev.vibe === v.id ? " active" : ""}`,
+              className: `dc-filter-pill${activeVibe === v.id ? " active" : ""}`,
               onclick: () => {
-                ev.vibe = v.id;
-                if (ev.view === "cards") {
-                  store.setFilters({ tag: v.tag || "" });
-                } else {
-                  loadEventsCalendar(true);
-                }
+                store.setFilters(
+                  {
+                    audience: v.audience || "",
+                    tag: v.tag || "",
+                    includeNiche: Boolean(v.include_niche),
+                  },
+                  { reload: ev.view === "cards" }
+                );
+                if (ev.view !== "cards") loadEventsCalendar(true);
               },
             },
             v.label
@@ -1995,11 +2131,7 @@ export function mount(rootEl, store, modals) {
 
     // ---- CARDS VIEW ----
     if (ev.view === "cards") {
-      let visible = store.getVisibleItems();
-      if (ev.price === "paid") visible = visible.filter((it) => it.is_free !== true);
-      if (ev.sort === "price_asc") visible = visible.slice().sort((a, b) => parseEventPriceValue(a) - parseEventPriceValue(b));
-      else if (ev.sort === "price_desc") visible = visible.slice().sort((a, b) => parseEventPriceValue(b) - parseEventPriceValue(a));
-      else if (ev.sort === "location") visible = visible.slice().sort((a, b) => (a.location_venue || a.location_city || "zzz").localeCompare(b.location_venue || b.location_city || "zzz"));
+      const visible = store.getVisibleItems();
 
       if (s.loading && !visible.length) {
         nodes.push(el("div", { className: "dc-skeleton-grid" }, Array.from({ length: 6 }, () => el("div", { className: "dc-skeleton-card" }))));
@@ -2099,7 +2231,7 @@ export function mount(rootEl, store, modals) {
     const singleDayList = filtered.filter((it) => !isMultiDayOngoing(it));
     const ongoingList = dedupeSameDayEvents(filtered.filter((it) => isMultiDayOngoing(it)));
 
-    // Collapsible Ongoing & Exhibitions strip
+    // Collapsible Ongoing & Exhibitions strip (shows ALL items without truncating at 20)
     if (ongoingList.length) {
       const toggleBtn = el(
         "button",
@@ -2123,20 +2255,22 @@ export function mount(rootEl, store, modals) {
           el(
             "div",
             { className: "dc-ongoing-row" },
-            ongoingList.slice(0, 20).map((it) =>
-              el("article", { className: "dc-ongoing-card", onclick: () => modals.openItemDetail(it) }, [
-                makeImageEl(it.image_url, makeEventFallback(it), it.title, "dc-ongoing-thumb"),
-                el("div", { className: "dc-ongoing-meta" }, [
-                  el("div", { className: "dc-ongoing-title" }, it.title),
-                  el(
-                    "div",
-                    { className: "dc-ongoing-sub" },
-                    [it.event_end_date ? `Until ${formatShortDay(it.event_end_date.slice(0, 10))}` : "", formatCityShort(it)].filter(Boolean).join(" · ")
-                  ),
-                  el("span", { className: `dc-badge-price ${it.is_free === true ? "is-free" : ""}` }, formatEventPriceLabel(it)),
-                ]),
-              ])
-            )
+            ongoingList.map((it) => {
+              const rangeStr = formatDateRange(it);
+              const subDate = rangeStr === "Permanent" ? "Permanent" : it.event_end_date ? `Until ${formatShortDate(it.event_end_date.slice(0, 10))}` : "";
+              return el(
+                "article",
+                { className: "dc-ongoing-card", ...cardA11y(() => modals.openItemDetail(it)), onclick: () => modals.openItemDetail(it) },
+                [
+                  makeImageEl(it.image_url, makeEventFallback(it), it.title, "dc-ongoing-thumb"),
+                  el("div", { className: "dc-ongoing-meta" }, [
+                    el("div", { className: "dc-ongoing-title" }, it.title),
+                    el("div", { className: "dc-ongoing-sub" }, [subDate, formatCityShort(it)].filter(Boolean).join(" · ")),
+                    el("span", { className: `dc-badge-price ${it.is_free === true ? "is-free" : ""}` }, formatEventPriceLabel(it)),
+                  ]),
+                ]
+              );
+            })
           )
         );
       }
@@ -2175,11 +2309,11 @@ export function mount(rootEl, store, modals) {
               "div",
               { className: "dc-cal-day-cards" },
               dayItems.length
-                ? dayItems.slice(0, 14).map((it) => {
+                ? dayItems.map((it) => {
                     const isFree = it.is_free === true;
                     const hasFreeFood = Array.isArray(it.tags) && it.tags.includes("free-food");
                     const bilingual = Array.isArray(it._langs) && it._langs.length > 1 ? it._langs.join("/") : "";
-                    return el("article", { className: "dc-cal-ev-card", onclick: () => modals.openItemDetail(it) }, [
+                    return el("article", { className: "dc-cal-ev-card", ...cardA11y(() => modals.openItemDetail(it)), onclick: () => modals.openItemDetail(it) }, [
                       el("div", { className: "dc-cal-ev-media" }, [
                         makeImageEl(it.image_url, makeEventFallback(it), it.title, "dc-cal-ev-img"),
                         el("span", { className: `dc-badge-price ${isFree ? "is-free" : ""}` }, formatEventPriceLabel(it)),
@@ -2213,16 +2347,18 @@ export function mount(rootEl, store, modals) {
         const iso = `${ev.monthYm}-${String(d).padStart(2, "0")}`;
         const dayItems = eventsForDay(singleDayList, iso);
         const isToday = iso === todayIso;
+        const openDay = () => {
+          ev.view = "day";
+          ev.anchorIso = iso;
+          loadEventsCalendar(false);
+        };
         cells.push(
           el(
             "div",
             {
               className: `dc-month-cell${isToday ? " is-today" : ""}`,
-              onclick: () => {
-                ev.view = "day";
-                ev.anchorIso = iso;
-                loadEventsCalendar(false);
-              },
+              ...cardA11y(openDay),
+              onclick: openDay,
             },
             [
               el("div", { className: "dc-month-day-num" }, [
@@ -2307,8 +2443,8 @@ export function mount(rootEl, store, modals) {
         if (dl.sort === "savings_desc") {
           return (b.pricing.savingsEur ?? -1) - (a.pricing.savingsEur ?? -1) || (b.pricing.discountPct ?? -1) - (a.pricing.discountPct ?? -1);
         }
-        if (dl.sort === "price_asc") return (a.pricing.salePrice ?? 999999) - (b.pricing.salePrice ?? 999999);
-        if (dl.sort === "price_desc") return (b.pricing.salePrice ?? -1) - (a.pricing.salePrice ?? -1);
+        if (dl.sort === "price_asc") return compareNullableNum(a.pricing.salePrice, b.pricing.salePrice, false);
+        if (dl.sort === "price_desc") return compareNullableNum(a.pricing.salePrice, b.pricing.salePrice, true);
         return (b.raw.id || 0) - (a.raw.id || 0);
       });
   }
@@ -2464,30 +2600,20 @@ export function mount(rootEl, store, modals) {
     mainEl.replaceChildren(...nodes);
   }
 
-  /* ==================== TAB 4: JOBS (Duunio Compact List — No Big Images) ==================== */
+  /* ==================== TAB 4: JOBS (Duunio Compact List — Server-Filtered Across All Roles) ==================== */
 
   function getFilteredJobs() {
     const muted = store.state.mutedSources;
     const dismissed = store.state.dismissedIds;
-    return jb.items
-      .filter((it) => {
-        if (dismissed.has(it.id)) return false;
-        if (muted.has(it.source_slug) || (it.organization && muted.has(it.organization))) return false;
-        if (jb.city && (it.location_city || "").toLowerCase() !== jb.city.toLowerCase()) return false;
-        if (jb.remoteOnly && !it.is_remote) return false;
-        if (jb.lang && (it.language || "").toLowerCase() !== jb.lang) return false;
-        return true;
-      })
-      .sort((a, b) => {
-        if (jb.sort === "deadline") return (a.deadline || "9999-99-99").localeCompare(b.deadline || "9999-99-99");
-        if (jb.sort === "newest") return (b.id || 0) - (a.id || 0);
-        if (jb.sort === "company") return (a.organization || "zzz").localeCompare(b.organization || "zzz");
-        if (jb.sort === "location") return (a.location_city || "zzz").localeCompare(b.location_city || "zzz");
-        return 0;
-      });
+    return jb.items.filter((it) => {
+      if (dismissed.has(it.id)) return false;
+      if (muted.has(it.source_slug) || (it.organization && muted.has(it.organization))) return false;
+      return true;
+    });
   }
 
   function renderJobsTab() {
+    const s = store.state;
     const nodes = [];
     const crossBanner = buildCrossSearchBanner();
     if (crossBanner) nodes.push(crossBanner);
@@ -2501,20 +2627,20 @@ export function mount(rootEl, store, modals) {
               className: "dc-select",
               "aria-label": "Filter jobs by area",
               onchange: (e) => {
-                jb.city = e.target.value;
-                renderMain();
+                store.setFilters({ city: e.target.value }, { reload: false });
+                loadJobsData(true);
               },
             },
-            ["", "Helsinki", "Espoo", "Vantaa"].map((c) => el("option", { value: c, selected: jb.city === c }, c || "All areas"))
+            ["", "Helsinki", "Espoo", "Vantaa", "Online"].map((c) => el("option", { value: c, selected: s.city === c }, c || "All areas"))
           ),
           el(
             "button",
             {
               type: "button",
-              className: `dc-filter-pill${jb.remoteOnly ? " active" : ""}`,
+              className: `dc-filter-pill${s.isRemote ? " active" : ""}`,
               onclick: () => {
-                jb.remoteOnly = !jb.remoteOnly;
-                renderMain();
+                store.setFilters({ isRemote: !s.isRemote }, { reload: false });
+                loadJobsData(true);
               },
             },
             "Remote only"
@@ -2525,34 +2651,49 @@ export function mount(rootEl, store, modals) {
               className: "dc-select",
               "aria-label": "Filter jobs by language",
               onchange: (e) => {
-                jb.lang = e.target.value;
-                renderMain();
+                store.setFilters({ lang: e.target.value }, { reload: false });
+                loadJobsData(true);
               },
             },
             [
-              el("option", { value: "", selected: jb.lang === "" }, "All languages"),
-              el("option", { value: "en", selected: jb.lang === "en" }, "English"),
-              el("option", { value: "fi", selected: jb.lang === "fi" }, "Finnish"),
-              el("option", { value: "sv", selected: jb.lang === "sv" }, "Swedish"),
+              el("option", { value: "", selected: s.lang === "" }, "All languages"),
+              el("option", { value: "en", selected: s.lang === "en" }, "English"),
+              el("option", { value: "fi", selected: s.lang === "fi" }, "Finnish"),
+              el("option", { value: "sv", selected: s.lang === "sv" }, "Swedish"),
             ]
           ),
-        ]),
+          s.timeframe === "week"
+            ? el(
+                "button",
+                {
+                  type: "button",
+                  className: "dc-filter-pill active",
+                  title: "Clear deadline filter",
+                  onclick: () => {
+                    store.setFilters({ timeframe: "" }, { reload: false });
+                    loadJobsData(true);
+                  },
+                },
+                "Deadlines this week ×"
+              )
+            : null,
+        ].filter(Boolean)),
         el(
           "select",
           {
             className: "dc-select",
             "aria-label": "Sort jobs",
             onchange: (e) => {
-              jb.sort = e.target.value;
-              renderMain();
+              store.setFilters({ sort: e.target.value }, { reload: false });
+              loadJobsData(true);
             },
           },
           [
-            el("option", { value: "smart", selected: jb.sort === "smart" }, "Sort: Smart"),
-            el("option", { value: "deadline", selected: jb.sort === "deadline" }, "Sort: Deadline soonest"),
-            el("option", { value: "newest", selected: jb.sort === "newest" }, "Sort: Newest"),
-            el("option", { value: "company", selected: jb.sort === "company" }, "Sort: Company A–Z"),
-            el("option", { value: "location", selected: jb.sort === "location" }, "Sort: Location A–Z"),
+            el("option", { value: "", selected: !s.sort }, "Sort: Smart"),
+            el("option", { value: "deadline", selected: s.sort === "deadline" }, "Sort: Deadline soonest"),
+            el("option", { value: "newest", selected: s.sort === "newest" }, "Sort: Newest"),
+            el("option", { value: "company", selected: s.sort === "company" }, "Sort: Company A–Z"),
+            el("option", { value: "location", selected: s.sort === "location" }, "Sort: Location A–Z"),
           ]
         ),
       ])
@@ -2564,9 +2705,9 @@ export function mount(rootEl, store, modals) {
         el(
           "div",
           { className: "dc-status-line" },
-          jb.total > jb.items.length
-            ? `Showing ${list.length} of ${jb.total} open roles (${jb.items.length} loaded)`
-            : `${list.length} open roles`
+          jb.total > list.length
+            ? `Showing ${list.length} of ${jb.total} open roles`
+            : `${jb.total || list.length} open roles`
         )
       );
     }
@@ -3036,12 +3177,17 @@ export function mount(rootEl, store, modals) {
     if (searchInput.value !== (store.state.q || "") && document.activeElement !== searchInput) {
       searchInput.value = store.state.q || "";
     }
+    if (reason === "reset" || reason === "tab") {
+      resetLocalTabFilters();
+    }
     if (reason === "auth") {
       dl.loaded = false;
       jb.loaded = false;
       nw.loaded = false;
       ev.calKey = "";
       ensureActiveTabData(true);
+    } else if (reason === "route") {
+      ensureActiveTabData(false);
     }
     renderHeader();
     renderMain();

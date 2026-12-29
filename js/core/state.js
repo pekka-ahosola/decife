@@ -16,14 +16,14 @@ import {
   putProfile,
   reportBroken,
   unmuteSource,
-} from "../api.js?v=14";
-import { getSession, onAuthChange, popPendingAction, queuePendingAction } from "../auth.js";
+} from "../api.js?v=15";
+import { getSession, onAuthChange, popPendingAction, queuePendingAction } from "../auth.js?v=15";
 import {
   recordCardActionForSurvey,
   recordTabChange,
   track,
-} from "../telemetry.js?v=14";
-import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=14";
+} from "../telemetry.js?v=15";
+import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=15";
 
 export const VIEW_IDS = ["decife", "nayttamo"];
 export const DEFAULT_VIEW = "decife";
@@ -60,10 +60,31 @@ export function applyThemeAndWallpaper(theme, wallpaper) {
   }
 }
 
-export function applyCustomWallpaper(rawValue) {
+export function validateCustomWallpaper(rawValue) {
   const val = String(rawValue || "").trim();
+  if (!val) return { ok: true, kind: "clear", value: "" };
+  if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(val)) {
+    return { ok: true, kind: "color", value: val };
+  }
+  if (val.startsWith("data:image/")) {
+    return { ok: true, kind: "image", value: val };
+  }
+  try {
+    const u = new URL(val);
+    if (u.protocol === "https:" || u.protocol === "http:") {
+      return { ok: true, kind: "image", value: u.href };
+    }
+  } catch {
+    // invalid URL
+  }
+  return { ok: false, error: "Enter a valid #hex color (e.g. #e8f5e9) or an https:// image URL." };
+}
+
+export function applyCustomWallpaper(rawValue) {
+  const check = validateCustomWallpaper(rawValue);
+  if (!check.ok) return check;
   const root = document.documentElement;
-  if (!val) {
+  if (check.kind === "clear") {
     root.style.setProperty("--custom-wallpaper", "none");
     root.style.setProperty("--custom-bg-color", "transparent");
     try {
@@ -71,26 +92,25 @@ export function applyCustomWallpaper(rawValue) {
     } catch {
       // ignore
     }
-    return;
+    return check;
   }
-  if (/^#[0-9a-fA-F]{3,8}$/.test(val)) {
+  if (check.kind === "color") {
     root.style.setProperty("--custom-wallpaper", "none");
-    root.style.setProperty("--custom-bg-color", val);
-  } else if (val.startsWith("https://") || val.startsWith("http://") || val.startsWith("data:image/")) {
-    const safe = val.replace(/"/g, "%22");
+    root.style.setProperty("--custom-bg-color", check.value);
+  } else {
+    const safe = check.value.replace(/"/g, "%22");
     root.style.setProperty("--custom-wallpaper", `url("${safe}")`);
     root.style.setProperty("--custom-bg-color", "transparent");
-  } else {
-    return;
   }
   try {
-    localStorage.setItem("decife_custom_wallpaper", val);
+    localStorage.setItem("decife_custom_wallpaper", check.value);
   } catch {
     // ignore
   }
+  return check;
 }
 
-function readInitialRoute() {
+function readRouteFromUrl() {
   const url = new URL(window.location.href);
   const sp = url.searchParams;
   const pathMatch = url.pathname.match(/^\/item\/(\d+)\/?$/);
@@ -121,9 +141,12 @@ function readInitialRoute() {
     city: (sp.get("city") || "").trim(),
     district: (sp.get("district") || "").trim(),
     freeOnly: sp.get("free") === "1" || sp.get("free") === "true",
+    paidOnly: sp.get("paid") === "1" || sp.get("paid") === "true",
     isRemote: sp.get("remote") === "1" || sp.get("remote") === "true",
     timeframe: (sp.get("timeframe") || "").trim(),
     tag: (sp.get("tag") || "").trim(),
+    audience: (sp.get("audience") || "").trim(),
+    includeNiche: sp.get("niche") === "1" || sp.get("niche") === "true",
     lang: (sp.get("lang") || "").trim(),
     sort: (sp.get("sort") || "").trim(),
     eventsLayout: sp.get("layout") === "calendar" ? "calendar" : "cards",
@@ -132,9 +155,14 @@ function readInitialRoute() {
 }
 
 export function createStore() {
-  const init = readInitialRoute();
+  const init = readRouteFromUrl();
   const listeners = new Set();
-  let lastNonItemUrl = window.location.pathname.startsWith("/item/") ? "/" : window.location.pathname + window.location.search;
+  let lastNonItemUrl =
+    window.location.pathname.startsWith("/item/") || new URLSearchParams(window.location.search).has("item")
+      ? "/"
+      : window.location.pathname + window.location.search;
+  let pushedItemHistory = false;
+  let ignoreNextPopstate = false;
   let loadSeq = 0;
 
   let savedTheme = "light";
@@ -154,9 +182,12 @@ export function createStore() {
     city: init.city,
     district: init.district,
     freeOnly: init.freeOnly,
+    paidOnly: init.paidOnly,
     isRemote: init.isRemote,
     timeframe: init.timeframe,
     tag: init.tag,
+    audience: init.audience,
+    includeNiche: init.includeNiche,
     lang: init.lang,
     sort: init.sort,
     eventsLayout: init.eventsLayout,
@@ -166,6 +197,7 @@ export function createStore() {
     calendarItems: [],
     savedItems: [],
     total: 0,
+    categoryCounts: {},
     limit: 24,
     offset: 0,
     loading: true,
@@ -208,8 +240,7 @@ export function createStore() {
     return state.session ? state.session.access_token : null;
   }
 
-  function syncUrl({ replace = true } = {}) {
-    if (window.location.pathname.startsWith("/item/")) return;
+  function buildListUrl() {
     const params = new URLSearchParams();
     if (state.meshMode) params.set("mesh", "1");
     if (state.tab && state.tab !== "FOR_YOU") params.set("tab", state.tab);
@@ -217,41 +248,106 @@ export function createStore() {
     if (state.city) params.set("city", state.city);
     if (state.district) params.set("district", state.district);
     if (state.freeOnly) params.set("free", "1");
+    if (state.paidOnly) params.set("paid", "1");
     if (state.isRemote) params.set("remote", "1");
     if (state.timeframe) params.set("timeframe", state.timeframe);
     if (state.tag) params.set("tag", state.tag);
+    if (state.audience) params.set("audience", state.audience);
+    if (state.includeNiche) params.set("niche", "1");
     if (state.lang) params.set("lang", state.lang);
     if (state.sort) params.set("sort", state.sort);
     const qs = params.toString();
-    const next = qs ? `/?${qs}` : "/";
+    return qs ? `/?${qs}` : "/";
+  }
+
+  function syncUrl({ replace = true } = {}) {
+    if (window.location.pathname.startsWith("/item/") || new URLSearchParams(window.location.search).has("item")) {
+      return;
+    }
+    const next = buildListUrl();
     lastNonItemUrl = next;
     try {
       if (replace) history.replaceState(null, "", next);
-      else history.pushState(null, "", next);
+      else if (window.location.pathname + window.location.search !== next) {
+        history.pushState(null, "", next);
+      }
     } catch {
       // ignore history errors
     }
   }
 
   function pushItemUrl(itemId) {
-    if (!window.location.pathname.startsWith("/item/") && !new URLSearchParams(window.location.search).has("item")) {
+    const sp = new URLSearchParams(window.location.search);
+    if (!window.location.pathname.startsWith("/item/") && !sp.has("item")) {
       lastNonItemUrl = window.location.pathname + window.location.search;
     }
     try {
       history.pushState({ itemId }, "", `/?item=${itemId}`);
+      pushedItemHistory = true;
     } catch {
       // ignore
     }
   }
 
   function restoreListUrl() {
-    if (window.location.pathname.startsWith("/item/") || new URLSearchParams(window.location.search).has("item")) {
-      try {
-        history.pushState(null, "", lastNonItemUrl || "/");
-      } catch {
-        // ignore
-      }
+    const sp = new URLSearchParams(window.location.search);
+    const onItem = window.location.pathname.startsWith("/item/") || sp.has("item");
+    if (!onItem) {
+      pushedItemHistory = false;
+      return;
     }
+    if (pushedItemHistory) {
+      pushedItemHistory = false;
+      ignoreNextPopstate = true;
+      try {
+        history.back();
+      } catch {
+        ignoreNextPopstate = false;
+      }
+      return;
+    }
+    try {
+      history.replaceState(null, "", lastNonItemUrl || "/");
+    } catch {
+      // ignore
+    }
+  }
+
+  function consumeIgnorePopstate() {
+    if (ignoreNextPopstate) {
+      ignoreNextPopstate = false;
+      return true;
+    }
+    pushedItemHistory = false;
+    return false;
+  }
+
+  function syncFromUrl() {
+    const next = readRouteFromUrl();
+    const viewChanged = next.view !== state.view;
+    state.meshMode = next.meshMode;
+    state.view = next.view;
+    state.tab = next.tab;
+    state.q = next.q;
+    state.city = next.city;
+    state.district = next.district;
+    state.freeOnly = next.freeOnly;
+    state.paidOnly = next.paidOnly;
+    state.isRemote = next.isRemote;
+    state.timeframe = next.timeframe;
+    state.tag = next.tag;
+    state.audience = next.audience;
+    state.includeNiche = next.includeNiche;
+    state.lang = next.lang;
+    state.sort = next.sort;
+    state.deepLinkItemId = next.deepLinkItemId;
+    if (!next.deepLinkItemId) {
+      lastNonItemUrl = window.location.pathname + window.location.search;
+    }
+    if (viewChanged) emit("view");
+    emit("route");
+    loadItems({ reset: true });
+    return next;
   }
 
   async function refreshMeta() {
@@ -408,6 +504,7 @@ export function createStore() {
     if (reset) {
       state.offset = 0;
       state.items = [];
+      state.categoryCounts = {};
       state.error = "";
     }
     state.loading = true;
@@ -464,7 +561,18 @@ export function createStore() {
       }
 
       const hasFilters = Boolean(
-        state.q || state.city || state.district || state.freeOnly || state.isRemote || state.timeframe || state.tag || state.lang
+        state.q ||
+          state.city ||
+          state.district ||
+          state.freeOnly ||
+          state.paidOnly ||
+          state.isRemote ||
+          state.timeframe ||
+          state.tag ||
+          state.audience ||
+          state.includeNiche ||
+          state.lang ||
+          state.sort
       );
       if (state.tab === "FOR_YOU" && !hasFilters && t && state.profile.onboarding_completed_at && reset) {
         const feedRes = await postFeed(
@@ -493,9 +601,12 @@ export function createStore() {
       if (state.city) queryParams.city = state.city;
       if (state.district) queryParams.district = state.district;
       if (state.freeOnly) queryParams.free_only = true;
+      if (state.paidOnly && !state.freeOnly) queryParams.paid_only = true;
       if (state.isRemote) queryParams.is_remote = true;
       if (state.timeframe) queryParams.timeframe = state.timeframe;
       if (state.tag) queryParams.tag = state.tag;
+      if (state.audience) queryParams.audience = state.audience;
+      if (state.includeNiche) queryParams.include_niche = true;
       if (state.lang) queryParams.lang = state.lang;
       if (state.sort) queryParams.sort = state.sort;
 
@@ -510,6 +621,7 @@ export function createStore() {
         }
       }
       state.total = typeof res.total === "number" ? res.total : state.items.length;
+      state.categoryCounts = res.category_counts && typeof res.category_counts === "object" ? res.category_counts : {};
       state.offset = state.offset + incoming.length;
       state.searchMode = res.search_mode || "browse";
       state.parsedIntent = res.parsed_intent || null;
@@ -524,44 +636,13 @@ export function createStore() {
     }
   }
 
-  async function loadCalendarMonth(monthYm) {
-    const ym = monthYm || state.calendarMonth;
-    state.calendarMonth = ym;
-    const [y, m] = ym.split("-").map(Number);
-    const first = `${ym}-01`;
-    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    const last = `${ym}-${String(lastDay).padStart(2, "0")}`;
-    try {
-      const res = await listItems(
-        {
-          category: "EVENT",
-          date_from: first,
-          date_to: last,
-          city: state.city || undefined,
-          free_only: state.freeOnly || undefined,
-          tag: state.tag || undefined,
-          q: state.q || undefined,
-          collapse_series: false,
-          limit: 200,
-          sort: "date",
-        },
-        token()
-      );
-      state.calendarItems = filterVisible(res.items || []);
-      emit("calendar");
-    } catch {
-      state.calendarItems = [];
-      emit("calendar");
-    }
-  }
-
   async function toggleSave(item) {
     const t = token();
     if (!t) {
       queuePendingAction({ type: "save", itemId: item.id });
       track("auth_prompt", { reason: "save", item_id: item.id });
       modalHooks.openAuth("Sign in to bookmark items across devices.");
-      return;
+      return false;
     }
     const isSaved = state.savedIds.has(item.id);
     const nextAction = isSaved ? "unsave" : "save";
@@ -577,8 +658,10 @@ export function createStore() {
         emit("actions");
       });
       modalHooks.maybeShowSurvey();
+      return true;
     } catch (err) {
       modalHooks.showToast(`Could not update bookmark: ${err.message}`);
+      return false;
     }
   }
 
@@ -588,7 +671,7 @@ export function createStore() {
       queuePendingAction({ type: "dismiss", itemId: item.id });
       track("auth_prompt", { reason: "dismiss", item_id: item.id });
       modalHooks.openAuth("Sign in to hide items and tune your feed.");
-      return;
+      return false;
     }
     try {
       const res = await postItemAction(t, item.id, "dismiss");
@@ -601,8 +684,10 @@ export function createStore() {
         emit("actions");
       });
       modalHooks.maybeShowSurvey();
+      return true;
     } catch (err) {
       modalHooks.showToast(`Could not hide item: ${err.message}`);
+      return false;
     }
   }
 
@@ -679,15 +764,33 @@ export function createStore() {
     return getItem(itemId, token());
   }
 
-  function setFilters(patch = {}, { reload = true, push = false } = {}) {
+  function setFilters(patch = {}, { reload = true, push = false, keepQuery = false } = {}) {
+    const tabChanged = "tab" in patch && patch.tab !== state.tab;
     const cityChanged = "city" in patch && patch.city !== state.city;
-    Object.assign(state, patch);
-    if ("tab" in patch) {
-      recordTabChange(state.tab);
+
+    // Clear tab-specific filters when switching tabs so Event tags/free/search never leak
+    if (tabChanged) {
+      state.city = "";
+      state.district = "";
+      state.freeOnly = false;
+      state.paidOnly = false;
+      state.isRemote = false;
+      state.timeframe = "";
+      state.tag = "";
+      state.audience = "";
+      state.includeNiche = false;
+      state.lang = "";
+      state.sort = "";
       state.selectedCalendarDay = "";
+      if (!keepQuery && !("q" in patch)) {
+        state.q = "";
+      }
+      recordTabChange(patch.tab);
     }
+
+    Object.assign(state, patch);
     syncUrl({ replace: !push });
-    emit("filters");
+    emit(tabChanged ? "tab" : "filters");
     if (cityChanged) refreshWeather(state.city || state.profile.location_area || "Helsinki");
     if (reload) loadItems({ reset: true });
   }
@@ -697,13 +800,16 @@ export function createStore() {
     state.city = "";
     state.district = "";
     state.freeOnly = false;
+    state.paidOnly = false;
     state.isRemote = false;
     state.timeframe = "";
     state.tag = "";
+    state.audience = "";
+    state.includeNiche = false;
     state.lang = "";
     state.sort = "";
     syncUrl({ replace: false });
-    emit("filters");
+    emit("reset");
     loadItems({ reset: true });
   }
 
@@ -753,7 +859,6 @@ export function createStore() {
       return filterVisible(state.items);
     },
     loadItems,
-    loadCalendarMonth,
     refreshMeta,
     refreshWeather,
     saveProfilePrefs,
@@ -769,8 +874,10 @@ export function createStore() {
     setMeshMode,
     setView,
     syncUrl,
+    syncFromUrl,
     pushItemUrl,
     restoreListUrl,
+    consumeIgnorePopstate,
     async boot() {
       applyThemeAndWallpaper(state.profile.theme, state.profile.wallpaper_theme);
       state.session = await getSession();

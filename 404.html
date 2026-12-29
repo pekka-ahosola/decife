@@ -4,55 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Page not found — Decife</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <meta name="theme-color" content="#f7f8fa" />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=15" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root { color-scheme: light; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #f7f8fa;
-      color: #14171a;
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-      padding: 24px;
-    }
-    .box {
-      max-width: 440px;
-      text-align: center;
-      border: 1px solid rgba(15, 23, 42, 0.09);
-      border-radius: 18px;
-      padding: 36px 28px;
-      background: #ffffff;
-      box-shadow: 0 12px 32px -16px rgba(15, 23, 42, 0.14);
-    }
-    img { height: 26px; width: auto; margin-bottom: 20px; }
-    h1 { font-family: "Plus Jakarta Sans", sans-serif; font-size: 24px; margin: 0 0 10px; font-weight: 700; letter-spacing: -0.02em; }
-    p { font-size: 14px; color: #5c636e; line-height: 1.55; margin: 0 0 22px; }
-    a {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 22px;
-      border-radius: 999px;
-      background: #14171a;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 600;
-      text-decoration: none;
-    }
-    a:hover { opacity: 0.9; }
-  </style>
+  <link rel="stylesheet" href="/styles/tokens.css?v=15" />
+  <link rel="stylesheet" href="/styles/pages.css?v=15" />
+  <script src="/js/theme-init.js?v=15"></script>
 </head>
 <body>
-  <main class="box">
-    <img src="/assets/logo-light.svg" alt="Decife" />
-    <h1>Page not found</h1>
-    <p>That link doesn't exist or the listing has expired. Head back to Decife to explore live Helsinki, Espoo, and Vantaa events, deals, jobs, opportunities, and news.</p>
-    <a href="/">Back to Decife</a>
+  <main style="min-height:100vh;display:grid;place-items:center;padding:24px;">
+    <div class="page-callout" style="max-width:440px;text-align:center;padding:36px 28px;">
+      <div style="display:flex;justify-content:center;margin-bottom:20px;">
+        <img src="/assets/logo-light.svg?v=15" alt="Decife" class="page-logo logo-for-light" width="112" height="25" />
+        <img src="/assets/logo-dark.svg?v=15" alt="Decife" class="page-logo logo-for-dark" width="112" height="25" />
+      </div>
+      <h1 class="page-title" style="font-size:24px;margin-bottom:10px;">Page not found</h1>
+      <p class="page-lead" style="font-size:14px;margin-bottom:22px;">That link doesn't exist or the listing has expired. Head back to Decife to explore live Helsinki, Espoo, and Vantaa events, deals, jobs, opportunities, and news.</p>
+      <a href="/" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;background:var(--btn-primary-bg);color:var(--btn-primary-fg);font-size:14px;font-weight:600;text-decoration:none;">Back to Decife</a>
+    </div>
   </main>
 </body>
 </html>

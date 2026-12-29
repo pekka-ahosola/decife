@@ -239,18 +239,23 @@ export function getGreeting(displayName = "") {
   return first ? `${base}, ${first}` : base;
 }
 
-export function formatShortDate(isoDate, time) {
+export function formatShortDate(isoDate, time, { includeYear = false } = {}) {
   if (!isoDate) return "";
   const clean = isoDate.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return isoDate;
   try {
     const d = new Date(`${clean}T12:00:00Z`);
-    const label = new Intl.DateTimeFormat("en-GB", {
+    const curYear = parseInt(helsinkiTodayIso().slice(0, 4), 10);
+    const yr = parseInt(clean.slice(0, 4), 10);
+    const showYear = includeYear || (Number.isFinite(yr) && yr !== curYear);
+    const opts = {
       weekday: "short",
       day: "numeric",
       month: "short",
       timeZone: "UTC",
-    }).format(d);
+    };
+    if (showYear) opts.year = "numeric";
+    const label = new Intl.DateTimeFormat("en-GB", opts).format(d);
     return time ? `${label} · ${time}` : label;
   } catch {
     return time ? `${clean} · ${time}` : clean;
@@ -259,17 +264,24 @@ export function formatShortDate(isoDate, time) {
 
 export function formatDateRange(item) {
   if (!item) return "";
+  const today = helsinkiTodayIso();
+  const curYear = parseInt(today.slice(0, 4), 10);
   if (item.category === "EVENT" && item.event_date) {
-    if (item.event_end_date && item.event_end_date.slice(0, 10) > item.event_date.slice(0, 10)) {
-      return `${formatShortDate(item.event_date)} – ${formatShortDate(item.event_end_date)}`;
+    const start = item.event_date.slice(0, 10);
+    const end = (item.event_end_date || "").slice(0, 10);
+    if (end && end > start) {
+      const endYear = parseInt(end.slice(0, 4), 10);
+      if (Number.isFinite(endYear) && endYear >= curYear + 5) {
+        return "Permanent";
+      }
+      const startYear = parseInt(start.slice(0, 4), 10);
+      const diffYears = Number.isFinite(startYear) && Number.isFinite(endYear) && startYear !== endYear;
+      return `${formatShortDate(start, null, { includeYear: diffYears })} – ${formatShortDate(end, null, { includeYear: diffYears || endYear !== curYear })}`;
     }
-    return formatShortDate(item.event_date, item.event_time);
+    return formatShortDate(start, item.event_time);
   }
   if (item.deadline) {
     return `Deadline ${formatShortDate(item.deadline)}`;
-  }
-  if (item.expires_at && item.category === "DEAL") {
-    return `Ends ${formatShortDate(item.expires_at.slice(0, 10))}`;
   }
   return "";
 }
@@ -320,20 +332,58 @@ export function formatCityShort(item) {
   return item.is_remote ? "Remote" : "";
 }
 
+export function isRedundantSummary(title, summary) {
+  const norm = (s) =>
+    String(s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9äöå]+/g, " ")
+      .trim();
+  const t = norm(title);
+  const s = norm(summary);
+  if (!s) return true;
+  if (!t) return false;
+  if (s === t) return true;
+  if (s.startsWith(t) && s.length - t.length < 18) return true;
+  if (t.startsWith(s) && t.length - s.length < 18) return true;
+  return false;
+}
+
 export function pickSummary(item, preferredLanguages = ["en", "fi"]) {
   if (!item) return "";
   const wantsFi =
     Array.isArray(preferredLanguages) &&
     preferredLanguages.length > 0 &&
     preferredLanguages[0] === "fi";
-  if (wantsFi && item.summary_fi) return item.summary_fi;
-  return item.summary_en || item.summary || item.summary_fi || "";
+  const chosen = wantsFi && item.summary_fi ? item.summary_fi : item.summary_en || item.summary || item.summary_fi || "";
+  if (item.category === "DEAL" && isRedundantSummary(item.title, chosen)) return "";
+  return chosen;
+}
+
+export function getNextCalendarOccurrence(item) {
+  if (!item || item.category === "NEWS" || item.category === "DEAL") return null;
+  const today = helsinkiTodayIso();
+  if (item.category === "EVENT") {
+    if (Array.isArray(item.occurrences) && item.occurrences.length) {
+      const future = item.occurrences
+        .filter((o) => o && o.event_date && String(o.event_date).slice(0, 10) >= today)
+        .sort((a, b) => `${a.event_date} ${a.event_time || "99:99"}`.localeCompare(`${b.event_date} ${b.event_time || "99:99"}`));
+      if (future.length) return { date: String(future[0].event_date).slice(0, 10), time: future[0].event_time || null };
+    }
+    const evDate = String(item.event_date || "").slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(evDate) && evDate >= today) {
+      return { date: evDate, time: item.event_time || null };
+    }
+    return null;
+  }
+  const dl = String(item.deadline || item.event_date || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dl) && dl >= today) {
+    return { date: dl, time: null };
+  }
+  return null;
 }
 
 export function canAddToCalendar(item) {
-  if (!item) return false;
-  if (item.category === "NEWS" || item.category === "DEAL") return false;
-  return Boolean(item.event_date || item.deadline);
+  return Boolean(getNextCalendarOccurrence(item));
 }
 
 export function initials(text) {
@@ -371,14 +421,14 @@ export function isOngoingMultiDay(item, refDateIso) {
 export function renderLogoImg(className = "brand-logo", width = 108, height = 24) {
   return [
     el("img", {
-      src: "/assets/logo-dark.svg",
+      src: "/assets/logo-dark.svg?v=15",
       alt: "Decife",
       className: `${className} logo-for-dark`,
       width: String(width),
       height: String(height),
     }),
     el("img", {
-      src: "/assets/logo-light.svg",
+      src: "/assets/logo-light.svg?v=15",
       alt: "Decife",
       className: `${className} logo-for-light`,
       width: String(width),

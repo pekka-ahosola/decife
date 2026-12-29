@@ -1,15 +1,16 @@
 // Decife — Shared Modals, Share Dialog, Action Popover, Settings & Toasts
 
-import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=14";
+import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=15";
 import {
   renderGoogleGisButton,
+  resetPasswordForEmail,
   signInWithEmail,
   signInWithGoogleOAuth,
   signOut,
   signUpWithEmail,
-} from "../auth.js";
+} from "../auth.js?v=15";
 import { CONFIG } from "../config.js";
-import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=14";
+import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=15";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -24,8 +25,10 @@ import {
   pickSummary,
   safeExternalUrl,
   svgIcon,
-} from "./format.js?v=14";
-import { applyCustomWallpaper, applyThemeAndWallpaper } from "./state.js?v=14";
+} from "./format.js?v=15";
+import { applyCustomWallpaper, applyThemeAndWallpaper, validateCustomWallpaper } from "./state.js?v=15";
+
+const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function createModals(store) {
   const backdrop = document.getElementById("modal-backdrop");
@@ -36,6 +39,7 @@ export function createModals(store) {
   let activePopover = null;
   let turnstileWidgetId = null;
   let turnstileToken = "";
+  let lastFocusedEl = null;
 
   function closePopover() {
     if (activePopover) {
@@ -87,10 +91,21 @@ export function createModals(store) {
     dialog.classList.remove("wide");
     document.body.classList.remove("modal-open");
     if (restoreUrl) store.restoreListUrl();
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function" && document.contains(lastFocusedEl)) {
+      try {
+        lastFocusedEl.focus();
+      } catch {
+        // ignore
+      }
+    }
+    lastFocusedEl = null;
   }
 
   function openModal(node, { wide = false } = {}) {
     closePopover();
+    if (backdrop.hidden && document.activeElement && document.activeElement !== document.body) {
+      lastFocusedEl = document.activeElement;
+    }
     if (window.turnstile && turnstileWidgetId !== null) {
       try {
         window.turnstile.remove(turnstileWidgetId);
@@ -105,16 +120,38 @@ export function createModals(store) {
     dialog.appendChild(node);
     backdrop.hidden = false;
     document.body.classList.add("modal-open");
-    dialog.focus();
+    const firstFocus = dialog.querySelector(FOCUSABLE_SEL);
+    (firstFocus || dialog).focus();
   }
 
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) closeModal();
   });
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (activePopover) closePopover();
       else if (!backdrop.hidden) closeModal();
+      return;
+    }
+    if (e.key === "Tab" && !backdrop.hidden) {
+      const focusables = [...dialog.querySelectorAll(FOCUSABLE_SEL)].filter((n) => n.offsetParent !== null);
+      if (!focusables.length) {
+        e.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !dialog.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 
@@ -428,8 +465,8 @@ export function createModals(store) {
               type: "button",
               className: "text-action-btn",
               onclick: async () => {
-                await store.dismissItem(item);
-                closeModal();
+                const ok = await store.dismissItem(item);
+                if (ok) closeModal();
               },
             },
             "Not interested"
@@ -628,11 +665,29 @@ export function createModals(store) {
       }
     }
 
+    const passField = el("div", { className: "field" }, [el("label", {}, "Password"), passInput]);
+    const forgotBtn = el(
+      "button",
+      {
+        type: "button",
+        className: "text-action-btn",
+        style: "padding:0;font-size:13px;margin-top:-6px;margin-bottom:8px;align-self:flex-start;",
+        onclick: () => updateMode(mode === "reset" ? "signin" : "reset"),
+      },
+      "Forgot password?"
+    );
+
     function updateMode(next) {
       mode = next;
+      const isReset = mode === "reset";
       tabSignIn.classList.toggle("selected", mode === "signin");
       tabSignUp.classList.toggle("selected", mode === "signup");
-      submitBtn.textContent = mode === "signin" ? "Sign in" : "Create account";
+      passField.hidden = isReset;
+      passInput.required = !isReset;
+      forgotBtn.textContent = isReset ? "← Back to sign in" : "Forgot password?";
+      forgotBtn.hidden = mode === "signup";
+      submitBtn.textContent =
+        isReset ? "Send reset link" : mode === "signin" ? "Sign in" : "Create account";
       passInput.setAttribute("autocomplete", mode === "signin" ? "current-password" : "new-password");
       setErr("");
       setOk("");
@@ -656,7 +711,12 @@ export function createModals(store) {
             if (window.turnstile && CONFIG.TURNSTILE_SITE_KEY && !turnstileToken) {
               throw new Error("Please complete the human verification check.");
             }
-            if (mode === "signin") {
+            if (mode === "reset") {
+              if (!email) throw new Error("Enter your email address first.");
+              await resetPasswordForEmail(email, turnstileToken);
+              resetTurnstile();
+              setOk("Password reset link sent. Check your inbox (and spam folder).");
+            } else if (mode === "signin") {
               await signInWithEmail(email, password, turnstileToken);
               closeModal();
               showToast("Signed in.");
@@ -680,7 +740,8 @@ export function createModals(store) {
       },
       [
         el("div", { className: "field" }, [el("label", {}, "Email"), emailInput]),
-        el("div", { className: "field" }, [el("label", {}, "Password"), passInput]),
+        passField,
+        forgotBtn,
         turnstileSlot,
         submitBtn,
         msgEl,
@@ -1068,6 +1129,7 @@ export function createModals(store) {
           ])
         );
 
+        const customErr = el("p", { className: "auth-error", hidden: true, style: "margin-top:6px;" });
         body.appendChild(
           el("div", { className: "field" }, [
             el("label", {}, "Custom background URL or hex color"),
@@ -1079,7 +1141,23 @@ export function createModals(store) {
                   type: "button",
                   className: "btn-secondary",
                   onclick: () => {
-                    applyCustomWallpaper(customInput.value);
+                    const check = validateCustomWallpaper(customInput.value);
+                    if (!check.ok) {
+                      customErr.textContent = check.error;
+                      customErr.hidden = false;
+                      showToast(check.error);
+                      return;
+                    }
+                    customErr.hidden = true;
+                    if (check.kind === "clear") {
+                      applyCustomWallpaper("");
+                      applyThemeAndWallpaper(prof.theme, "void");
+                      store.saveProfilePrefs({ wallpaper_theme: "void" });
+                      showToast("Custom background cleared.");
+                      renderBody();
+                      return;
+                    }
+                    applyCustomWallpaper(check.value);
                     applyThemeAndWallpaper(prof.theme, "custom");
                     store.saveProfilePrefs({ wallpaper_theme: "custom" });
                     showToast("Custom background applied.");
@@ -1089,6 +1167,7 @@ export function createModals(store) {
                 "Apply"
               ),
             ]),
+            customErr,
           ])
         );
       } else if (current === "Personal") {

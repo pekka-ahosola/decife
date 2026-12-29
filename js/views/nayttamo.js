@@ -1,7 +1,7 @@
 // Decife Mesh Mode — Interactive Spatial Calendar × Potential Canvas (Näyttämö)
 // Security: ZERO innerHTML, ZERO inline handlers, XML-escaped fallback SVG data URIs.
 
-import { listItems } from "../api.js?v=14";
+import { listItems } from "../api.js?v=15";
 import {
   el,
   formatDateRange,
@@ -9,9 +9,10 @@ import {
   formatPrice,
   helsinkiTodayIso,
   pickSummary,
+  renderLogoImg,
   safeExternalUrl,
-} from "../core/format.js?v=14";
-import { applyThemeAndWallpaper } from "../core/state.js?v=14";
+} from "../core/format.js?v=15";
+import { applyThemeAndWallpaper } from "../core/state.js?v=15";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const PX = 38;
@@ -49,55 +50,55 @@ const ZONE_ORDER = ["events", "jobs", "opportunities", "deals", "news", "saved"]
 const ZONES = {
   events: {
     label: "Events",
-    fill: "#2E6BFF",
+    fill: "#2563EB",
     stroke: "#FFFFFF",
-    pillBg: "#2E6BFF",
+    pillBg: "#2563EB",
     pillFg: "#FFFFFF",
     defDay: 5,
     defPot: 56,
   },
   jobs: {
     label: "Jobs",
-    fill: "#FF551A",
+    fill: "#059669",
     stroke: "#FFFFFF",
-    pillBg: "#FF551A",
+    pillBg: "#059669",
     pillFg: "#FFFFFF",
     defDay: 18,
     defPot: 82,
   },
   opportunities: {
     label: "Opportunities",
-    fill: "#FFF000",
-    stroke: "#111110",
-    pillBg: "#FFF000",
-    pillFg: "#282727",
+    fill: "#D97706",
+    stroke: "#FFFFFF",
+    pillBg: "#D97706",
+    pillFg: "#FFFFFF",
     defDay: 12,
     defPot: 86,
   },
   deals: {
     label: "Deals",
-    fill: "#FF2E9F",
+    fill: "#E11D48",
     stroke: "#FFFFFF",
-    pillBg: "#FF2E9F",
+    pillBg: "#E11D48",
     pillFg: "#FFFFFF",
     defDay: 4,
     defPot: 38,
   },
   news: {
     label: "News",
-    fill: "#B84DFF",
+    fill: "#7C3AED",
     stroke: "#FFFFFF",
-    pillBg: "#B84DFF",
+    pillBg: "#7C3AED",
     pillFg: "#FFFFFF",
     defDay: 9,
     defPot: 54,
   },
   saved: {
     label: "Saved",
-    fill: "#00FFB8",
-    stroke: "#111110",
-    pillBg: "#00FFB8",
-    pillFg: "#282727",
+    fill: "#0E9F3E",
+    stroke: "#FFFFFF",
+    pillBg: "#0E9F3E",
+    pillFg: "#FFFFFF",
     defDay: 22,
     defPot: 30,
   },
@@ -201,18 +202,18 @@ function makeWallpaperSvg(c1, c2, c3, ringCol) {
 }
 
 const HOME_WALLPAPERS = {
-  mist: { name: "Nordic Mist", bg: makeWallpaperSvg("#2D2C29", "#4A4843", "#1E1D1B", "#E6E3DC") },
-  obsidian: { name: "Obsidian", bg: makeWallpaperSvg("#141413", "#2B2A27", "#0C0C0B", "#A39F95") },
+  mist: { name: "Nordic Mist", bg: makeWallpaperSvg("#F7F8FA", "#ECFDF5", "#EFF6FF", "#0E9F3E") },
+  obsidian: { name: "Obsidian", bg: makeWallpaperSvg("#111316", "#181B20", "#0E1014", "#28C728") },
   cobalt: { name: "Night Cobalt", bg: makeWallpaperSvg("#0F172A", "#1E293B", "#090D16", "#38BDF8") },
-  forest: { name: "Deep Pine", bg: makeWallpaperSvg("#13221C", "#243B32", "#0B1410", "#00E5B0") },
-  amber: { name: "Warm Clay", bg: makeWallpaperSvg("#2E1B16", "#4E3228", "#1C110E", "#FB923C") },
+  forest: { name: "Deep Pine", bg: makeWallpaperSvg("#0F2418", "#163524", "#0A1710", "#4ADE80") },
+  amber: { name: "Soft Sand", bg: makeWallpaperSvg("#FAF8F5", "#F3EFE8", "#ECE7DF", "#D97706") },
 };
 
 function makeFallbackThumb(node, dayLabel) {
   const seed = (Number(node.id) || 1) * 37;
-  const toneA = ["#1E1E1C", "#242422", "#20211F", "#252422"][Math.abs(node.id || 0) % 4];
-  const toneB = ["#3B3B38", "#464540", "#383A3C", "#44423D"][(Math.abs(node.id || 0) + 1) % 4];
-  const lineC = "#9E9B92";
+  const toneA = ["#13221A", "#172554", "#1E293B", "#1F2937"][Math.abs(node.id || 0) % 4];
+  const toneB = ["#1E3A2F", "#1E3A8A", "#334155", "#374151"][(Math.abs(node.id || 0) + 1) % 4];
+  const lineC = "#94A3B8";
   const z = ZONES[node.cat] || ZONES.events;
   const catLabel = xmlEsc(z.label.toUpperCase());
   const dLabel = xmlEsc(dayLabel);
@@ -220,33 +221,33 @@ function makeFallbackThumb(node, dayLabel) {
   if (node.cat === "events") {
     motif = `<circle cx="${115 + (seed % 70)}" cy="82" r="46" fill="none" stroke="${lineC}" stroke-opacity="0.34" stroke-width="1.5"/><circle cx="${115 + (seed % 70)}" cy="82" r="24" fill="${z.fill}" fill-opacity="0.34"/><line x1="20" y1="128" x2="260" y2="128" stroke="${lineC}" stroke-opacity="0.28" stroke-width="1"/>`;
   } else if (node.cat === "jobs") {
-    motif = `<rect x="34" y="${46 + (seed % 26)}" width="44" height="92" fill="${z.fill}" fill-opacity="0.26"/><rect x="86" y="${28 + (seed % 18)}" width="52" height="110" fill="#A3A097" fill-opacity="0.22"/><rect x="148" y="${62 + (seed % 22)}" width="48" height="76" fill="#68665F" fill-opacity="0.3"/>`;
+    motif = `<rect x="34" y="${46 + (seed % 26)}" width="44" height="92" fill="${z.fill}" fill-opacity="0.26"/><rect x="86" y="${28 + (seed % 18)}" width="52" height="110" fill="#94A3B8" fill-opacity="0.22"/><rect x="148" y="${62 + (seed % 22)}" width="48" height="76" fill="#64748B" fill-opacity="0.3"/>`;
   } else if (node.cat === "deals") {
-    motif = `<rect x="76" y="34" width="128" height="88" rx="10" fill="#181816" fill-opacity="0.55" stroke="${z.fill}" stroke-opacity="0.55" stroke-width="1.5"/><circle cx="140" cy="78" r="24" fill="none" stroke="#C8C5BC" stroke-opacity="0.5" stroke-width="2"/>`;
+    motif = `<rect x="76" y="34" width="128" height="88" rx="10" fill="#111316" fill-opacity="0.55" stroke="${z.fill}" stroke-opacity="0.55" stroke-width="1.5"/><circle cx="140" cy="78" r="24" fill="none" stroke="#CBD5E1" stroke-opacity="0.5" stroke-width="2"/>`;
   } else if (node.cat === "news") {
-    motif = `<rect x="26" y="42" width="112" height="16" rx="2" fill="${z.fill}" fill-opacity="0.32"/><rect x="26" y="68" width="94" height="58" rx="3" fill="#68665F" fill-opacity="0.32"/><line x1="134" y1="74" x2="252" y2="74" stroke="${lineC}" stroke-opacity="0.4" stroke-width="2"/><line x1="134" y1="94" x2="236" y2="94" stroke="${lineC}" stroke-opacity="0.28" stroke-width="1.5"/>`;
+    motif = `<rect x="26" y="42" width="112" height="16" rx="2" fill="${z.fill}" fill-opacity="0.32"/><rect x="26" y="68" width="94" height="58" rx="3" fill="#64748B" fill-opacity="0.32"/><line x1="134" y1="74" x2="252" y2="74" stroke="${lineC}" stroke-opacity="0.4" stroke-width="2"/><line x1="134" y1="94" x2="236" y2="94" stroke="${lineC}" stroke-opacity="0.28" stroke-width="1.5"/>`;
   } else {
-    motif = `<line x1="28" y1="42" x2="252" y2="42" stroke="${lineC}" stroke-opacity="0.25" stroke-width="1"/><line x1="28" y1="78" x2="252" y2="78" stroke="${lineC}" stroke-opacity="0.25" stroke-width="1"/><rect x="36" y="32" width="18" height="18" rx="3" fill="none" stroke="${z.fill}" stroke-opacity="0.7" stroke-width="1.6"/><rect x="72" y="68" width="122" height="14" rx="3" fill="#8D8A82" fill-opacity="0.35"/>`;
+    motif = `<line x1="28" y1="42" x2="252" y2="42" stroke="${lineC}" stroke-opacity="0.25" stroke-width="1"/><line x1="28" y1="78" x2="252" y2="78" stroke="${lineC}" stroke-opacity="0.25" stroke-width="1"/><rect x="36" y="32" width="18" height="18" rx="3" fill="none" stroke="${z.fill}" stroke-opacity="0.7" stroke-width="1.6"/><rect x="72" y="68" width="122" height="14" rx="3" fill="#94A3B8" fill-opacity="0.35"/>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160"><defs><linearGradient id="t${xmlEsc(node.id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${toneA}"/><stop offset="100%" stop-color="${toneB}"/></linearGradient></defs><rect width="280" height="160" fill="url(#t${xmlEsc(node.id)})"/>${motif}<text x="16" y="25" font-family="DM Sans,sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" letter-spacing="1">${catLabel}</text><text x="264" y="25" text-anchor="end" font-family="DM Sans,sans-serif" font-size="11" font-weight="500" fill="#FFFFFF">${dLabel}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160"><defs><linearGradient id="t${xmlEsc(node.id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${toneA}"/><stop offset="100%" stop-color="${toneB}"/></linearGradient></defs><rect width="280" height="160" fill="url(#t${xmlEsc(node.id)})"/>${motif}<text x="16" y="25" font-family="Plus Jakarta Sans,Inter,sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" letter-spacing="0.8">${catLabel}</text><text x="264" y="25" text-anchor="end" font-family="Inter,sans-serif" font-size="11" font-weight="500" fill="#FFFFFF">${dLabel}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 function makeFallbackPoster(node) {
   const palettes = {
-    jobs: ["#27110A", "#7C2D12", "#FF551A", "CAREER"],
-    events: ["#0B1736", "#1E3A8A", "#38BDF8", "HELSINKI EVENT"],
-    deals: ["#2E0B21", "#831843", "#FF2E9F", "ACTIVE DEAL"],
-    opportunities: ["#262008", "#713F12", "#FFF000", "OPPORTUNITY"],
-    news: ["#1E0B36", "#581C87", "#C084FC", "NEWS BRIEF"],
-    saved: ["#072820", "#065F46", "#00FFB8", "SAVED PICK"],
+    jobs: ["#064E3B", "#047857", "#34D399", "CAREER"],
+    events: ["#1E3A8A", "#1D4ED8", "#60A5FA", "HELSINKI EVENT"],
+    deals: ["#881337", "#BE123C", "#FB7185", "ACTIVE DEAL"],
+    opportunities: ["#78350F", "#B45309", "#FBBF24", "OPPORTUNITY"],
+    news: ["#4C1D95", "#6D28D9", "#C084FC", "NEWS BRIEF"],
+    saved: ["#064E3B", "#0E9F3E", "#8CE816", "SAVED PICK"],
   };
   const key = node.isSaved ? "saved" : node.cat;
   const [bg1, bg2, acc, kicker] = palettes[key] || palettes.events;
   const titleText = xmlEsc(node.short || node.title);
   const whereText = xmlEsc(node.where || "Helsinki").slice(0, 42);
   const whenText = xmlEsc(node.when || "Ongoing").slice(0, 32);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420"><defs><linearGradient id="p${xmlEsc(node.id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="800" height="420" fill="url(#p${xmlEsc(node.id)})"/><path d="M560,60 C660,20 770,95 740,210 C710,320 560,340 490,250 C430,175 460,100 560,60 Z" fill="${acc}" fill-opacity="0.22" stroke="${acc}" stroke-opacity="0.45" stroke-width="2"/><circle cx="110" cy="360" r="145" fill="${acc}" fill-opacity="0.14"/><rect x="44" y="40" rx="14" width="210" height="32" fill="${acc}" fill-opacity="0.24" stroke="${acc}" stroke-width="1.5"/><text x="149" y="61" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="14" font-weight="700" fill="${acc}" letter-spacing="1.4">${xmlEsc(kicker)}</text><rect x="610" y="40" rx="14" width="146" height="32" fill="rgba(0,0,0,0.42)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/><text x="683" y="61" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Potential ${xmlEsc(node.potential)}/100</text><text x="44" y="198" font-family="sofia-pro,DM Sans,sans-serif" font-size="52" font-weight="700" fill="#FFFFFF">${titleText}</text><text x="44" y="252" font-family="DM Sans,sans-serif" font-size="23" font-weight="400" fill="#E5E7EB">${whereText}</text><line x1="44" y1="334" x2="756" y2="334" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/><text x="44" y="376" font-family="DM Sans,sans-serif" font-size="20" font-weight="600" fill="${acc}">${whenText} · Relevance ${xmlEsc(node.relevance)}%</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420"><defs><linearGradient id="p${xmlEsc(node.id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="800" height="420" fill="url(#p${xmlEsc(node.id)})"/><path d="M560,60 C660,20 770,95 740,210 C710,320 560,340 490,250 C430,175 460,100 560,60 Z" fill="${acc}" fill-opacity="0.22" stroke="${acc}" stroke-opacity="0.45" stroke-width="2"/><circle cx="110" cy="360" r="145" fill="${acc}" fill-opacity="0.14"/><rect x="44" y="40" rx="14" width="210" height="32" fill="${acc}" fill-opacity="0.24" stroke="${acc}" stroke-width="1.5"/><text x="149" y="61" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,sans-serif" font-size="14" font-weight="700" fill="${acc}" letter-spacing="1.2">${xmlEsc(kicker)}</text><rect x="610" y="40" rx="14" width="146" height="32" fill="rgba(0,0,0,0.42)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/><text x="683" y="61" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Potential ${xmlEsc(node.potential)}/100</text><text x="44" y="198" font-family="Plus Jakarta Sans,Inter,sans-serif" font-size="50" font-weight="700" fill="#FFFFFF">${titleText}</text><text x="44" y="252" font-family="Inter,sans-serif" font-size="23" font-weight="400" fill="#E5E7EB">${whereText}</text><line x1="44" y1="334" x2="756" y2="334" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/><text x="44" y="376" font-family="Inter,sans-serif" font-size="20" font-weight="600" fill="${acc}">${whenText} · Relevance ${xmlEsc(node.relevance)}%</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -277,8 +278,8 @@ function readCustomWallpaper() {
   return "";
 }
 
-function isLightOrbText(zoneKey) {
-  return zoneKey === "opportunities" || zoneKey === "saved";
+function isLightOrbText() {
+  return false;
 }
 
 function buildSuggestionLine(node) {
@@ -292,7 +293,11 @@ function buildSuggestionLine(node) {
 }
 
 function copyShareLink(item, modals) {
-  const shareUrl = `${window.location.origin}/item/${item.id}`;
+  if (modals && typeof modals.shareItem === "function") {
+    modals.shareItem(item);
+    return;
+  }
+  const shareUrl = `${window.location.origin}/?item=${item.id}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(shareUrl).then(
       () => modals.showToast("Share link copied."),
@@ -1576,12 +1581,13 @@ export function mount(rootEl, store, modals) {
   }
 
   function renderChart(lod, timeSec = 0) {
-    const isLight = store.state.profile.theme === "light";
-    const plotBg = isLight ? "#E3E0D9" : "#3E3C38";
-    const dotCol = isLight ? "#8A867D" : "#78756E";
-    const tickCol = isLight ? "#2E2D29" : "#FFFFFF";
-    const tickLineCol = isLight ? "#78756D" : "#9B988F";
-    const peakLineCol = isLight ? "#111110" : "#FFFFFF";
+    const isLight = store.state.profile.theme !== "dark";
+    const plotBg = isLight ? "#FFFFFF" : "#181B20";
+    const dotCol = isLight ? "#CBD5E1" : "#334155";
+    const tickCol = isLight ? "#4B5563" : "#A1A9B8";
+    const tickLineCol = isLight ? "#D1D5DB" : "#2D3340";
+    const peakLineCol = isLight ? "#0E9F3E" : "#4ADE80";
+    const plotStroke = isLight ? "rgba(20, 23, 26, 0.14)" : "rgba(255, 255, 255, 0.12)";
 
     const zoomY = getZoomY(zoom);
     const dayStart = (camX / PW) * 30;
@@ -1830,8 +1836,9 @@ export function mount(rootEl, store, modals) {
         y: PY,
         width: PW,
         height: PH,
+        rx: 12,
         fill: plotBg,
-        stroke: "#000000",
+        stroke: plotStroke,
         "stroke-width": 1,
       }),
       svgEl("g", { "clip-path": "url(#nay-plot-clip)" }, dotNodes),
@@ -2235,7 +2242,7 @@ export function mount(rootEl, store, modals) {
       { id: "nay-home-hero", className: "nay-home-hero", style: `background-image:${getActiveWallpaperCss()};` },
       [
         el("div", { className: "nay-home-hero-inner" }, [
-          el("h1", { className: "nay-home-logo" }, "Decife"),
+          el("h1", { className: "nay-home-logo", "aria-label": "Decife" }, renderLogoImg("nay-home-logo-img", 210, 47)),
           el("div", { className: "nay-home-search-box", role: "search" }, [
             el("span", { style: "font-size:20px;opacity:0.8;", "aria-hidden": "true" }, "⌕"),
             homeInput,
@@ -2440,7 +2447,7 @@ export function mount(rootEl, store, modals) {
     const buildRow = (t) => {
       const isDone = todoDoneIds.has(String(t.id));
       const isCustom = t.cat === "personal";
-      const z = isCustom ? { fill: "#FFF000", label: "Personal", stroke: "#111110" } : ZONES[t.zoneKey] || ZONES.events;
+      const z = isCustom ? { fill: "#0E9F3E", label: "Personal", stroke: "#FFFFFF" } : ZONES[t.zoneKey] || ZONES.events;
       return el("div", { className: `nay-todo-row${isDone ? " is-done" : ""}` }, [
         el(
           "button",
@@ -2779,7 +2786,7 @@ export function mount(rootEl, store, modals) {
             ].filter(Boolean)),
             ...shown.map((it) => {
               const fg = isLightOrbText(it.zoneKey) ? "#111110" : "#FFFFFF";
-              const bg = it.isSaved ? "#00FFB8" : it.blobColor;
+              const bg = it.isSaved ? "#0E9F3E" : it.blobColor;
               return el(
                 "button",
                 {

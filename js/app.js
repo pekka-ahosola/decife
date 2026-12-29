@@ -1,12 +1,12 @@
 // Decife — Unified Public Frontend Entrypoint (Standard + Mesh Mode)
 
-import { createModals } from "./core/modals.js?v=14";
-import { createStore } from "./core/state.js?v=14";
-import { initTelemetry, track } from "./telemetry.js?v=14";
+import { createModals } from "./core/modals.js?v=15";
+import { createStore } from "./core/state.js?v=15";
+import { initTelemetry, track } from "./telemetry.js?v=15";
 
 const VIEW_LOADERS = {
-  decife: () => import("./views/decife.js?v=14"),
-  nayttamo: () => import("./views/nayttamo.js?v=14"),
+  decife: () => import("./views/decife.js?v=15"),
+  nayttamo: () => import("./views/nayttamo.js?v=15"),
 };
 
 const store = createStore();
@@ -25,7 +25,7 @@ let currentUnmount = null;
 let mountSeq = 0;
 
 function ensureViewCss(viewId) {
-  const href = `/styles/views/${viewId}.css?v=14`;
+  const href = `/styles/views/${viewId}.css?v=15`;
   if (viewSheet && viewSheet.getAttribute("href") !== href) {
     viewSheet.setAttribute("href", href);
   }
@@ -64,13 +64,11 @@ store.subscribe((_s, reason) => {
 });
 
 window.addEventListener("popstate", async () => {
-  const match = window.location.pathname.match(/^\/item\/(\d+)\/?$/);
-  const sp = new URLSearchParams(window.location.search);
-  const qId = sp.get("item");
-  const itemId = match ? Number(match[1]) : qId && /^\d+$/.test(qId) ? Number(qId) : null;
-  if (itemId) {
+  if (store.consumeIgnorePopstate()) return;
+  const next = store.syncFromUrl();
+  if (next.deepLinkItemId) {
     try {
-      const it = await store.fetchSingleItem(itemId);
+      const it = await store.fetchSingleItem(next.deepLinkItemId);
       modals.openItemDetail(it, { pushUrl: false });
     } catch {
       modals.showToast("Listing not found or expired.");
