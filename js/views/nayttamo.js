@@ -1,8 +1,7 @@
-// View 7: Näyttämö — Experimental Explorable Calendar × Potential Map
-// Faithfully adapted from Niklas's prototype, powered by live Decife API & shared store.
+// Decife Mesh Mode — Interactive Spatial Calendar × Potential Canvas (Näyttämö)
 // Security: ZERO innerHTML, ZERO inline handlers, XML-escaped fallback SVG data URIs.
 
-import { listItems } from "../api.js";
+import { listItems } from "../api.js?v=14";
 import {
   el,
   formatDateRange,
@@ -11,8 +10,8 @@ import {
   helsinkiTodayIso,
   pickSummary,
   safeExternalUrl,
-} from "../core/format.js";
-import { applyThemeAndWallpaper } from "../core/state.js";
+} from "../core/format.js?v=14";
+import { applyThemeAndWallpaper } from "../core/state.js?v=14";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const PX = 38;
@@ -960,17 +959,31 @@ export function mount(rootEl, store, modals) {
     globalSearchCount,
     globalSearchClear,
   ]);
-  const headerThemeBtn = el("button", {
-    type: "button",
-    className: "nay-header-btn",
-    title: "Switch between Dark Dust and Light Dust",
-    onclick: () => toggleDustTheme(),
-  });
+  const headerSettingsBtn = el(
+    "button",
+    {
+      type: "button",
+      className: "nay-header-btn",
+      title: "Open Decife Settings",
+      onclick: () => modals.openSettingsModal("Appearance"),
+    },
+    "Settings"
+  );
+  const headerExitMeshBtn = el(
+    "button",
+    {
+      type: "button",
+      className: "nay-header-btn",
+      title: "Exit Mesh mode and return to standard Decife",
+      onclick: () => store.setMeshMode(false),
+    },
+    "Exit Mesh"
+  );
   const headerAuthBtn = el("button", {
     type: "button",
     className: "nay-header-btn",
     onclick: () => {
-      if (store.state.session) setActiveView("settings");
+      if (store.state.session) modals.openSettingsModal("Account");
       else modals.openAuthModal("Sign in to sync saved items across views.");
     },
   });
@@ -978,7 +991,8 @@ export function mount(rootEl, store, modals) {
   const headerEl = el("header", { className: "nay-header" }, [
     topNavEl,
     globalSearchWrap,
-    headerThemeBtn,
+    headerExitMeshBtn,
+    headerSettingsBtn,
     headerAuthBtn,
   ]);
 
@@ -1248,8 +1262,6 @@ export function mount(rootEl, store, modals) {
 
   // ==================== HEADER RENDER ====================
   function renderHeader() {
-    const isLight = store.state.profile.theme === "light";
-    headerThemeBtn.textContent = isLight ? "◑ Dark" : "◐ Light";
     headerAuthBtn.textContent = store.state.session ? "Account" : "Sign in";
 
     const hasSearch = globalSearch.trim().length > 0;
@@ -2847,17 +2859,28 @@ export function mount(rootEl, store, modals) {
 
     settingsViewEl.replaceChildren(
       el("div", { className: "nay-settings-panel" }, [
-        el("div", { className: "nay-kicker" }, "Näyttämö · Experimental Workspace"),
-        el("h2", { className: "nay-h2", style: "margin-top:4px;" }, "Theme & Account"),
+        el("div", { className: "nay-kicker" }, "Decife · Mesh Mode"),
+        el("h2", { className: "nay-h2", style: "margin-top:4px;" }, "Mode, Theme & Account"),
         el("div", { className: "nay-settings-grid" }, [
           el("div", { className: "nay-stat-tile" }, [
             el("div", {}, [
-              el("strong", {}, isLight ? "Light Dust" : "Dark Dust"),
+              el("strong", {}, "Mesh mode active"),
+              el("div", { className: "nay-muted", style: "font-size:12px;" }, "Interactive spatial timeline canvas"),
+            ]),
+            el(
+              "button",
+              { type: "button", className: "nay-exp-btn primary", onclick: () => store.setMeshMode(false) },
+              "Turn off Mesh mode"
+            ),
+          ]),
+          el("div", { className: "nay-stat-tile" }, [
+            el("div", {}, [
+              el("strong", {}, isLight ? "Light mode" : "Dark mode"),
               el("div", { className: "nay-muted", style: "font-size:12px;" }, "Syncs with Decife global theme"),
             ]),
             el(
               "button",
-              { type: "button", className: "nay-exp-btn primary", onclick: toggleDustTheme },
+              { type: "button", className: "nay-exp-btn", onclick: toggleDustTheme },
               isLight ? "Switch to Dark" : "Switch to Light"
             ),
           ]),
@@ -2870,7 +2893,7 @@ export function mount(rootEl, store, modals) {
               "button",
               {
                 type: "button",
-                className: "nay-exp-btn primary",
+                className: "nay-exp-btn",
                 onclick: () => (store.state.session ? modals.openSettingsModal("Personal") : modals.openAuthModal("Sign in to sync your Decife account.")),
               },
               store.state.session ? "Manage" : "Sign in"
@@ -2889,7 +2912,7 @@ export function mount(rootEl, store, modals) {
           ),
           el(
             "button",
-            { type: "button", className: "nay-exp-btn", onclick: () => modals.openSettingsModal("Customisations") },
+            { type: "button", className: "nay-exp-btn", onclick: () => modals.openSettingsModal("Appearance") },
             "Full Decife Settings"
           ),
         ]),

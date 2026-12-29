@@ -1,6 +1,6 @@
-// Decife Public Beta v0.1 — Shared Modals, Action Popover & Toasts (used by all 6 views)
+// Decife — Shared Modals, Share Dialog, Action Popover, Settings & Toasts
 
-import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=13";
+import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=14";
 import {
   renderGoogleGisButton,
   signInWithEmail,
@@ -9,7 +9,7 @@ import {
   signUpWithEmail,
 } from "../auth.js";
 import { CONFIG } from "../config.js";
-import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=13";
+import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=14";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -24,8 +24,8 @@ import {
   pickSummary,
   safeExternalUrl,
   svgIcon,
-} from "./format.js?v=13";
-import { applyCustomWallpaper, applyThemeAndWallpaper } from "./state.js?v=13";
+} from "./format.js?v=14";
+import { applyCustomWallpaper, applyThemeAndWallpaper } from "./state.js?v=14";
 
 export function createModals(store) {
   const backdrop = document.getElementById("modal-backdrop");
@@ -118,19 +118,144 @@ export function createModals(store) {
     }
   });
 
-  function copyShareLink(item) {
-    const shareUrl = `${window.location.origin}/item/${item.id}`;
+  function buildShareUrl(item) {
+    return `${window.location.origin}/item/${item.id}`;
+  }
+
+  async function writeClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(shareUrl).then(
-        () => showToast("Link copied."),
-        () => showToast(shareUrl)
-      );
-    } else {
-      showToast(shareUrl);
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // fallback below
+      }
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
     }
   }
 
-  /* ==================== ITEM DETAIL MODAL (FE-4, FE-6, DATA-2, DATA-13) ==================== */
+  async function copyShareLink(item) {
+    const shareUrl = buildShareUrl(item);
+    const copied = await writeClipboard(shareUrl);
+    showToast(copied ? "Link copied to clipboard." : shareUrl);
+    track("share", { channel: "copy", item_id: item.id, category: item.category });
+    return copied;
+  }
+
+  function openShareModal(item) {
+    if (!item) return;
+    const shareUrl = buildShareUrl(item);
+    const shareTitle = String(item.title || "Decife listing").trim();
+    const shareText = `${shareTitle}${item.organization ? ` — ${item.organization}` : ""} on Decife`;
+    const encUrl = encodeURIComponent(shareUrl);
+    const encText = encodeURIComponent(shareText);
+    const encFull = encodeURIComponent(`${shareText}\n${shareUrl}`);
+
+    const urlInp = el("input", {
+      type: "text",
+      className: "share-url-input",
+      value: shareUrl,
+      readonly: true,
+      "aria-label": "Share link",
+      onclick: (e) => e.currentTarget.select(),
+    });
+    const copyBtn = el(
+      "button",
+      {
+        type: "button",
+        className: "btn-primary",
+        onclick: async () => {
+          const ok = await writeClipboard(shareUrl);
+          if (ok) {
+            copyBtn.textContent = "Copied!";
+            showToast("Share link copied.");
+            window.setTimeout(() => {
+              copyBtn.textContent = "Copy link";
+            }, 1800);
+          } else {
+            urlInp.select();
+            showToast("Press Ctrl+C / Cmd+C to copy.");
+          }
+          track("share", { channel: "copy", item_id: item.id, category: item.category });
+        },
+      },
+      "Copy link"
+    );
+
+    const channels = [
+      { label: "WhatsApp", href: `https://wa.me/?text=${encFull}`, ch: "whatsapp" },
+      { label: "Telegram", href: `https://t.me/share/url?url=${encUrl}&text=${encText}`, ch: "telegram" },
+      { label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encUrl}`, ch: "linkedin" },
+      { label: "X / Twitter", href: `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`, ch: "x" },
+      { label: "Email", href: `mailto:?subject=${encodeURIComponent(shareTitle)}&body=${encFull}`, ch: "email" },
+    ];
+
+    const nativeShareBtn =
+      typeof navigator.share === "function"
+        ? el(
+            "button",
+            {
+              type: "button",
+              className: "share-channel-btn",
+              onclick: async () => {
+                try {
+                  await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+                  track("share", { channel: "native", item_id: item.id, category: item.category });
+                } catch {
+                  // user cancelled native sheet
+                }
+              },
+            },
+            [svgIcon(ICONS.share, 15), "System share"]
+          )
+        : null;
+
+    const node = el("div", {}, [
+      el("div", { className: "modal-header" }, [
+        el("h2", { className: "modal-title" }, "Share"),
+        el("button", { type: "button", className: "modal-close", "aria-label": "Close", onclick: () => closeModal({ restoreUrl: false }) }, "×"),
+      ]),
+      el("p", { className: "share-modal-item" }, shareTitle),
+      el("div", { className: "share-url-row" }, [urlInp, copyBtn]),
+      el("div", { className: "share-grid" }, [
+        nativeShareBtn,
+        ...channels.map((c) =>
+          el(
+            "a",
+            {
+              href: c.href,
+              target: c.ch === "email" ? undefined : "_blank",
+              rel: c.ch === "email" ? undefined : "noopener noreferrer",
+              className: "share-channel-btn",
+              onclick: () => track("share", { channel: c.ch, item_id: item.id, category: item.category }),
+            },
+            c.label
+          )
+        ),
+      ]),
+    ]);
+
+    openModal(node);
+  }
+
+  function shareItem(item) {
+    openShareModal(item);
+  }
+
+  /* ==================== ITEM DETAIL MODAL ==================== */
   function openItemDetail(item, { pushUrl = true } = {}) {
     if (!item) return;
     if (pushUrl) store.pushItemUrl(item.id);
@@ -144,6 +269,7 @@ export function createModals(store) {
     const summaryText = pickSummary(item, store.state.profile.preferred_languages);
     const showCalendar = canAddToCalendar(item);
     const isJob = item.category === "JOB";
+    const isDeal = item.category === "DEAL";
 
     const saveBtn = el(
       "button",
@@ -207,9 +333,14 @@ export function createModals(store) {
         el("button", { type: "button", className: "modal-close", "aria-label": "Close", onclick: () => closeModal() }, "×"),
       ]),
 
-      imgUrl
+      imgUrl && !isJob
         ? el("div", { className: "detail-image-wrap" }, [
-            el("img", { src: imgUrl, alt: item.title || "", className: "detail-image", referrerpolicy: "no-referrer" }),
+            el("img", {
+              src: imgUrl,
+              alt: item.title || "",
+              className: `detail-image${isDeal ? " is-contain" : ""}`,
+              referrerpolicy: "no-referrer",
+            }),
           ])
         : null,
 
@@ -244,7 +375,7 @@ export function createModals(store) {
                 className: "btn-primary",
                 onclick: () => track("click_out", { category: item.category, item_id: item.id }),
               },
-              [isJob ? "View role" : "Open original", svgIcon(ICONS.external, 15)]
+              [isJob ? "View role" : isDeal ? "Grab deal" : "Open original", svgIcon(ICONS.external, 15)]
             )
           : null,
         saveBtn,
@@ -278,7 +409,7 @@ export function createModals(store) {
           {
             type: "button",
             className: "btn-secondary",
-            onclick: () => copyShareLink(item),
+            onclick: () => openShareModal(item),
           },
           [svgIcon(ICONS.share, 15), "Share"]
         ),
@@ -358,9 +489,9 @@ export function createModals(store) {
           }
         : null,
       {
-        label: "Copy share link",
+        label: "Share",
         icon: ICONS.share,
-        onClick: () => copyShareLink(item),
+        onClick: () => openShareModal(item),
       },
       {
         label: "Not interested",
@@ -800,10 +931,16 @@ export function createModals(store) {
     );
   }
 
-  /* ==================== 5-TAB SETTINGS MODAL (FE-5, FE-6: ARIA tabs, fixed height, waitlist toggle) ==================== */
-  function openSettingsModal(initialTab = "Customisations") {
-    const tabs = ["Inputs", "Connections", "Personal", "Customisations", "Advanced"];
-    let current = tabs.includes(initialTab) ? initialTab : "Customisations";
+  /* ==================== 5-TAB SETTINGS MODAL (All settings cleanly housed here) ==================== */
+  function openSettingsModal(initialTab = "Appearance") {
+    const TAB_ALIASES = {
+      Customisations: "Appearance",
+      Inputs: "Sources",
+      Advanced: "Account",
+    };
+    const resolvedInit = TAB_ALIASES[initialTab] || initialTab;
+    const tabs = ["Appearance", "Personal", "Sources", "Connections", "Account"];
+    let current = tabs.includes(resolvedInit) ? resolvedInit : "Appearance";
     const body = el("div", { className: "settings-panel-body", role: "tabpanel" });
     const tabBtns = tabs.map((name) => {
       const b = el(
@@ -831,9 +968,151 @@ export function createModals(store) {
     function renderBody() {
       body.innerHTML = "";
       const prof = store.state.profile;
-      if (current === "Inputs") {
+      if (current === "Appearance") {
+        const meshOn = Boolean(store.state.meshMode);
+        const meshSwitch = el(
+          "button",
+          {
+            type: "button",
+            role: "switch",
+            className: "toggle-switch",
+            "aria-checked": meshOn ? "true" : "false",
+            "aria-label": "Toggle Mesh mode",
+            onclick: () => {
+              const next = !store.state.meshMode;
+              store.setMeshMode(next);
+              closeModal({ restoreUrl: false });
+              showToast(next ? "Mesh mode enabled. Turn it off anytime in Settings." : "Returned to standard Decife view.");
+            },
+          },
+          [el("span", { className: "toggle-switch-knob" })]
+        );
+
         body.appendChild(
-          el("p", { className: "field-hint", style: "margin-bottom:14px;" }, "Public Beta v0.1 pulls public Helsinki, Espoo, and Vantaa events, jobs, opportunities, deals, and news.")
+          el("div", { className: "mesh-setting-card" }, [
+            el("div", {}, [
+              el("div", { className: "mesh-setting-head" }, [
+                el("span", { className: "mesh-setting-title" }, "Mesh mode"),
+                el("span", { className: "mesh-badge" }, meshOn ? "Active" : "Spatial"),
+              ]),
+              el(
+                "p",
+                { className: "field-hint", style: "margin:0;" },
+                "Explore Helsinki events, jobs, deals, and opportunities on an interactive spatial timeline canvas."
+              ),
+            ]),
+            meshSwitch,
+          ])
+        );
+
+        const modeLight = el("button", { type: "button", className: `choice-chip${prof.theme !== "dark" ? " selected" : ""}` }, "Light");
+        const modeDark = el("button", { type: "button", className: `choice-chip${prof.theme === "dark" ? " selected" : ""}` }, "Dark");
+        modeLight.addEventListener("click", () => {
+          applyThemeAndWallpaper("light", prof.wallpaper_theme);
+          store.saveProfilePrefs({ theme: "light" });
+          renderBody();
+        });
+        modeDark.addEventListener("click", () => {
+          applyThemeAndWallpaper("dark", prof.wallpaper_theme);
+          store.saveProfilePrefs({ theme: "dark" });
+          renderBody();
+        });
+
+        body.appendChild(
+          el("div", { className: "field" }, [
+            el("label", {}, "Theme"),
+            el("div", { className: "chip-grid" }, [modeLight, modeDark]),
+          ])
+        );
+
+        const customInput = el("input", {
+          type: "text",
+          className: "input",
+          placeholder: "https://... image URL or #hex color",
+          value: (() => {
+            try {
+              return localStorage.getItem("decife_custom_wallpaper") || "";
+            } catch {
+              return "";
+            }
+          })(),
+        });
+
+        body.appendChild(
+          el("div", { className: "field" }, [
+            el("label", {}, "Background wallpaper"),
+            el(
+              "div",
+              { className: "wallpaper-grid" },
+              [
+                ["void", "Clean"],
+                ["sea", "Sea"],
+                ["land", "Land"],
+                ["custom", "Custom"],
+              ].map(([id, label]) =>
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    className: `wp-card${prof.wallpaper_theme === id ? " active" : ""}`,
+                    onclick: () => {
+                      applyThemeAndWallpaper(prof.theme, id);
+                      store.saveProfilePrefs({ wallpaper_theme: id });
+                      renderBody();
+                    },
+                  },
+                  [el("div", { className: `wp-swatch ${id}` }, id === "custom" ? "URL / #" : null), el("span", { className: "wp-label" }, label)]
+                )
+              )
+            ),
+          ])
+        );
+
+        body.appendChild(
+          el("div", { className: "field" }, [
+            el("label", {}, "Custom background URL or hex color"),
+            el("div", { style: "display:flex;gap:8px;" }, [
+              customInput,
+              el(
+                "button",
+                {
+                  type: "button",
+                  className: "btn-secondary",
+                  onclick: () => {
+                    applyCustomWallpaper(customInput.value);
+                    applyThemeAndWallpaper(prof.theme, "custom");
+                    store.saveProfilePrefs({ wallpaper_theme: "custom" });
+                    showToast("Custom background applied.");
+                    renderBody();
+                  },
+                },
+                "Apply"
+              ),
+            ]),
+          ])
+        );
+      } else if (current === "Personal") {
+        body.appendChild(
+          el("p", { className: "field-hint", style: "margin-bottom:16px;" }, "Tune your area, interests, languages, and optional age bracket (to unlock 18+ events). Age and gender are never used to filter or rank jobs.")
+        );
+        body.appendChild(
+          el(
+            "button",
+            {
+              type: "button",
+              className: "btn-primary",
+              onclick: () => {
+                closeModal({ restoreUrl: false });
+                if (store.state.session) openOnboardingModal();
+                else openAuthModal("Sign in to edit your personal preferences.");
+              },
+            },
+            store.state.session ? "Edit profile & preferences" : "Sign in to personalize"
+          )
+        );
+      } else if (current === "Sources") {
+        body.appendChild(
+          el("p", { className: "field-hint", style: "margin-bottom:14px;" }, "Decife aggregates public Helsinki, Espoo, and Vantaa events, deals, jobs, opportunities, and news from verified local sources.")
         );
         body.appendChild(el("h3", { className: "settings-subhead" }, "Muted sources"));
         const mutedList = [...store.state.mutedSources];
@@ -862,7 +1141,7 @@ export function createModals(store) {
         }
       } else if (current === "Connections") {
         body.appendChild(
-          el("p", { className: "field-hint", style: "margin-bottom:14px;" }, "Private inbox connectors are planned for v0.2 so the beta stays simple and focused on public sources.")
+          el("p", { className: "field-hint", style: "margin-bottom:14px;" }, "Private inbox connectors are planned for v0.2 so the public release stays calm, simple, and focused on open sources.")
         );
         for (const [title, desc] of [
           ["Gmail forwarding", "Spot invites, deadlines, and newsletters from your inbox."],
@@ -882,7 +1161,7 @@ export function createModals(store) {
           onchange: async () => {
             if (!store.state.session) {
               wlChk.checked = false;
-              closeModal();
+              closeModal({ restoreUrl: false });
               openAuthModal("Sign in to join the v0.2 connectors waitlist.");
               return;
             }
@@ -896,103 +1175,7 @@ export function createModals(store) {
             el("span", {}, "Notify me when personal connectors open (v0.2 waitlist)"),
           ])
         );
-      } else if (current === "Personal") {
-        body.appendChild(
-          el("p", { className: "field-hint", style: "margin-bottom:16px;" }, "Tune your area, interests, languages, and optional age bracket (to unlock 18+ events). Age and gender are never used to filter or rank jobs.")
-        );
-        body.appendChild(
-          el(
-            "button",
-            {
-              type: "button",
-              className: "btn-primary",
-              onclick: () => {
-                closeModal();
-                if (store.state.session) openOnboardingModal();
-                else openAuthModal("Sign in to edit your personal preferences.");
-              },
-            },
-            store.state.session ? "Edit profile & preferences" : "Sign in to personalize"
-          )
-        );
-      } else if (current === "Customisations") {
-        const modeDark = el("button", { type: "button", className: `choice-chip${prof.theme === "dark" ? " selected" : ""}` }, "Dark");
-        const modeLight = el("button", { type: "button", className: `choice-chip${prof.theme === "light" ? " selected" : ""}` }, "Light");
-        modeDark.addEventListener("click", () => {
-          applyThemeAndWallpaper("dark", prof.wallpaper_theme);
-          store.saveProfilePrefs({ theme: "dark" });
-          renderBody();
-        });
-        modeLight.addEventListener("click", () => {
-          applyThemeAndWallpaper("light", prof.wallpaper_theme);
-          store.saveProfilePrefs({ theme: "light" });
-          renderBody();
-        });
-        const customInput = el("input", {
-          type: "text",
-          className: "input",
-          placeholder: "https://... image URL or #hex color",
-          value: localStorage.getItem("decife_custom_wallpaper") || "",
-        });
-        body.appendChild(
-          el("div", { className: "field" }, [
-            el("label", {}, "Appearance"),
-            el("div", { className: "chip-grid" }, [modeDark, modeLight]),
-          ])
-        );
-        body.appendChild(
-          el("div", { className: "field" }, [
-            el("label", {}, "Background (used in v0.1 Current & Original MVP)"),
-            el(
-              "div",
-              { className: "wallpaper-grid" },
-              [
-                ["void", "Void"],
-                ["sea", "Sea"],
-                ["land", "Land"],
-                ["custom", "Custom"],
-              ].map(([id, label]) =>
-                el(
-                  "button",
-                  {
-                    type: "button",
-                    className: `wp-card${prof.wallpaper_theme === id ? " active" : ""}`,
-                    onclick: () => {
-                      applyThemeAndWallpaper(prof.theme, id);
-                      store.saveProfilePrefs({ wallpaper_theme: id });
-                      renderBody();
-                    },
-                  },
-                  [el("div", { className: `wp-swatch ${id}` }, id === "custom" ? "URL / #" : null), el("span", { className: "wp-label" }, label)]
-                )
-              )
-            ),
-          ])
-        );
-        body.appendChild(
-          el("div", { className: "field" }, [
-            el("label", {}, "Custom background URL or hex color"),
-            el("div", { style: "display:flex;gap:8px;" }, [
-              customInput,
-              el(
-                "button",
-                {
-                  type: "button",
-                  className: "btn-secondary",
-                  onclick: () => {
-                    applyCustomWallpaper(customInput.value);
-                    applyThemeAndWallpaper(prof.theme, "custom");
-                    store.saveProfilePrefs({ wallpaper_theme: "custom" });
-                    showToast("Custom background applied.");
-                    renderBody();
-                  },
-                },
-                "Apply"
-              ),
-            ]),
-          ])
-        );
-      } else if (current === "Advanced") {
+      } else if (current === "Account") {
         body.appendChild(
           el("div", { className: "settings-row" }, [
             el("div", {}, [
@@ -1007,7 +1190,7 @@ export function createModals(store) {
                     className: "btn-secondary",
                     onclick: async () => {
                       await signOut();
-                      closeModal();
+                      closeModal({ restoreUrl: false });
                       showToast("Signed out.");
                     },
                   },
@@ -1019,7 +1202,7 @@ export function createModals(store) {
                     type: "button",
                     className: "btn-secondary",
                     onclick: () => {
-                      closeModal();
+                      closeModal({ restoreUrl: false });
                       openAuthModal();
                     },
                   },
@@ -1083,7 +1266,7 @@ export function createModals(store) {
                     try {
                       await deleteAccount(store.token());
                       await signOut();
-                      closeModal();
+                      closeModal({ restoreUrl: false });
                       showToast("Your account and data have been permanently deleted.");
                     } catch (err) {
                       showToast(`Deletion failed: ${err.message}`);
@@ -1111,7 +1294,7 @@ export function createModals(store) {
       el("div", {}, [
         el("div", { className: "modal-header" }, [
           el("h2", { className: "modal-title" }, "Settings"),
-          el("button", { type: "button", className: "modal-close", "aria-label": "Close", onclick: () => closeModal() }, "×"),
+          el("button", { type: "button", className: "modal-close", "aria-label": "Close", onclick: () => closeModal({ restoreUrl: false }) }, "×"),
         ]),
         el("div", { className: "settings-tabs", role: "tablist" }, tabBtns),
         body,
@@ -1171,6 +1354,8 @@ export function createModals(store) {
     openAuthModal,
     openOnboardingModal,
     openSettingsModal,
+    openShareModal,
+    shareItem,
     showToast,
     copyShareLink,
     maybeShowSurvey,

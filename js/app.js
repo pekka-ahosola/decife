@@ -1,23 +1,12 @@
-// Decife Public Beta v0.1 — Multi-View Shell Entrypoint
+// Decife — Unified Public Frontend Entrypoint (Standard + Mesh Mode)
 
-import { createModals } from "./core/modals.js?v=13";
-import { VIEW_IDS, createStore } from "./core/state.js?v=13";
-import { mountSwitcher } from "./core/switcher.js?v=13";
-import { initTelemetry, track } from "./telemetry.js?v=13";
+import { createModals } from "./core/modals.js?v=14";
+import { createStore } from "./core/state.js?v=14";
+import { initTelemetry, track } from "./telemetry.js?v=14";
 
 const VIEW_LOADERS = {
-  flagship: () => import("./views/flagship.js?v=13"),
-  current: () => import("./views/current.js?v=13"),
-  google: () => import("./views/google.js?v=13"),
-  mvp: () => import("./views/mvp.js?v=13"),
-  broadsheet: () => import("./views/broadsheet.js?v=13"),
-  radar: () => import("./views/radar.js?v=13"),
-  pulse: () => import("./views/pulse.js?v=13"),
-  nayttamo: () => import("./views/nayttamo.js?v=13"),
-  menoo: () => import("./views/menoo.js?v=13"),
-  duunio: () => import("./views/duunio.js?v=13"),
-  alehaukka: () => import("./views/alehaukka.js?v=13"),
-  tuore: () => import("./views/tuore.js?v=13"),
+  decife: () => import("./views/decife.js?v=14"),
+  nayttamo: () => import("./views/nayttamo.js?v=14"),
 };
 
 const store = createStore();
@@ -36,7 +25,7 @@ let currentUnmount = null;
 let mountSeq = 0;
 
 function ensureViewCss(viewId) {
-  const href = `/styles/views/${viewId}.css?v=13`;
+  const href = `/styles/views/${viewId}.css?v=14`;
   if (viewSheet && viewSheet.getAttribute("href") !== href) {
     viewSheet.setAttribute("href", href);
   }
@@ -44,7 +33,7 @@ function ensureViewCss(viewId) {
 }
 
 async function mountView(viewId) {
-  const target = VIEW_IDS.includes(viewId) ? viewId : "flagship";
+  const target = viewId === "nayttamo" ? "nayttamo" : "decife";
   if (target === currentViewId) return;
   const seq = ++mountSeq;
   ensureViewCss(target);
@@ -61,10 +50,10 @@ async function mountView(viewId) {
     rootEl.innerHTML = "";
     currentViewId = target;
     currentUnmount = mod.mount(rootEl, store, modals) || null;
-    track("view_switch", { view: target });
+    track("mode_switch", { mode: target === "nayttamo" ? "mesh" : "standard" });
   } catch (err) {
     console.error("Failed to load view:", target, err);
-    rootEl.textContent = `Could not load view "${target}".`;
+    rootEl.textContent = "Could not load Decife. Please refresh.";
   }
 }
 
@@ -76,9 +65,12 @@ store.subscribe((_s, reason) => {
 
 window.addEventListener("popstate", async () => {
   const match = window.location.pathname.match(/^\/item\/(\d+)\/?$/);
-  if (match) {
+  const sp = new URLSearchParams(window.location.search);
+  const qId = sp.get("item");
+  const itemId = match ? Number(match[1]) : qId && /^\d+$/.test(qId) ? Number(qId) : null;
+  if (itemId) {
     try {
-      const it = await store.fetchSingleItem(Number(match[1]));
+      const it = await store.fetchSingleItem(itemId);
       modals.openItemDetail(it, { pushUrl: false });
     } catch {
       modals.showToast("Listing not found or expired.");
@@ -90,7 +82,6 @@ window.addEventListener("popstate", async () => {
 
 (async function start() {
   initTelemetry();
-  mountSwitcher(store);
   await mountView(store.state.view);
   await store.boot();
   if (store.state.deepLinkItemId) {
