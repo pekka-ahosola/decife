@@ -1,1 +1,1 @@
-/item/* /index.html 200
+/item/:id /?item=:id 302

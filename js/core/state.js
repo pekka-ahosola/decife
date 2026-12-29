@@ -234,25 +234,23 @@ export function createStore() {
   }
 
   function pushItemUrl(itemId) {
-    if (!window.location.pathname.startsWith("/item/")) {
+    if (!window.location.pathname.startsWith("/item/") && !new URLSearchParams(window.location.search).has("item")) {
       lastNonItemUrl = window.location.pathname + window.location.search;
     }
     try {
-      history.pushState({ itemId }, "", `/item/${itemId}`);
+      history.pushState({ itemId }, "", `/?item=${itemId}`);
     } catch {
       // ignore
     }
   }
 
   function restoreListUrl() {
-    if (window.location.pathname.startsWith("/item/")) {
+    if (window.location.pathname.startsWith("/item/") || new URLSearchParams(window.location.search).has("item")) {
       try {
         history.pushState(null, "", lastNonItemUrl || "/");
       } catch {
         // ignore
       }
-    } else if (new URLSearchParams(window.location.search).has("item")) {
-      syncUrl({ replace: true });
     }
   }
 

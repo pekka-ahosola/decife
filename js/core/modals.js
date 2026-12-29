@@ -119,7 +119,7 @@ export function createModals(store) {
   });
 
   function buildShareUrl(item) {
-    return `${window.location.origin}/item/${item.id}`;
+    return `${window.location.origin}/?item=${item.id}`;
   }
 
   async function writeClipboard(text) {
