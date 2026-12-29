@@ -37,6 +37,7 @@ export function initTelemetry() {
 export function track(event, properties = {}) {
   if (!posthogReady) return;
   try {
+    const deviceType = window.innerWidth <= 768 ? "mobile" : "desktop";
     const payload = {
       api_key: CONFIG.POSTHOG_KEY,
       event,
@@ -45,6 +46,7 @@ export function track(event, properties = {}) {
         $process_person_profile: false,
         cookieless_mode: "always",
         origin: window.location.origin,
+        device_type: deviceType,
         ...properties,
       },
       distinct_id: "$posthog_cookieless",

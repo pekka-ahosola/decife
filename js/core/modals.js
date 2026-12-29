@@ -1,6 +1,6 @@
 // Decife — Shared Modals, Share Dialog, Action Popover, Settings & Toasts
 
-import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=16";
+import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=17";
 import {
   renderGoogleGisButton,
   resetPasswordForEmail,
@@ -8,9 +8,9 @@ import {
   signInWithGoogleOAuth,
   signOut,
   signUpWithEmail,
-} from "../auth.js?v=16";
+} from "../auth.js?v=17";
 import { CONFIG } from "../config.js";
-import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=16";
+import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=17";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -25,8 +25,8 @@ import {
   pickSummary,
   safeExternalUrl,
   svgIcon,
-} from "./format.js?v=16";
-import { applyCustomWallpaper, applyThemeAndWallpaper, validateCustomWallpaper } from "./state.js?v=16";
+} from "./format.js?v=17";
+import { applyCustomWallpaper, applyThemeAndWallpaper, validateCustomWallpaper } from "./state.js?v=17";
 
 const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -297,6 +297,7 @@ export function createModals(store) {
   function openItemDetail(item, { pushUrl = true } = {}) {
     if (!item) return;
     if (pushUrl) store.pushItemUrl(item.id);
+    track("item_open", { item_id: item.id, category: item.category, source: item.source_slug });
     const isSaved = store.state.savedIds.has(item.id);
     const extUrl = safeExternalUrl(item.action_link);
     const imgUrl = safeExternalUrl(item.image_url);
@@ -411,7 +412,7 @@ export function createModals(store) {
                 target: "_blank",
                 rel: "noopener noreferrer",
                 className: "btn-primary",
-                onclick: () => track("click_out", { category: item.category, item_id: item.id }),
+                onclick: () => store.markClickOut(item),
               },
               [isJob ? "View role" : isDeal ? "Grab deal" : "Open original", svgIcon(ICONS.external, 15)]
             )
@@ -715,14 +716,17 @@ export function createModals(store) {
             if (mode === "reset") {
               if (!email) throw new Error("Enter your email address first.");
               await resetPasswordForEmail(email, turnstileToken);
+              track("auth_password_reset");
               resetTurnstile();
               setOk("Password reset link sent. Check your inbox (and spam folder).");
             } else if (mode === "signin") {
               await signInWithEmail(email, password, turnstileToken);
+              track("auth_sign_in", { method: "email" });
               closeModal();
               showToast("Signed in.");
             } else {
               const res = await signUpWithEmail(email, password, turnstileToken);
+              track("auth_sign_up", { method: "email", immediate_session: Boolean(res.session) });
               if (res.session) {
                 closeModal();
                 showToast("Welcome to Decife.");
@@ -981,6 +985,7 @@ export function createModals(store) {
     }
 
     render();
+    track("onboarding_started", { signed_in: Boolean(store.state.session) });
     openModal(
       el("div", {}, [
         el("div", { className: "modal-header" }, [
@@ -1100,6 +1105,37 @@ export function createModals(store) {
           })(),
         });
 
+        const customErr = el("p", { className: "auth-error", hidden: true, style: "margin-top:6px;" });
+        const applyCustomValue = () => {
+          const check = validateCustomWallpaper(customInput.value);
+          if (!check.ok) {
+            customErr.textContent = check.error;
+            customErr.hidden = false;
+            showToast(check.error);
+            return;
+          }
+          customErr.hidden = true;
+          if (check.kind === "clear") {
+            applyCustomWallpaper("");
+            applyThemeAndWallpaper(prof.theme, "void");
+            store.saveProfilePrefs({ wallpaper_theme: "void" });
+            showToast("Custom background cleared.");
+            renderBody();
+            return;
+          }
+          applyCustomWallpaper(check.value);
+          applyThemeAndWallpaper(prof.theme, "custom");
+          store.saveProfilePrefs({ wallpaper_theme: "custom" });
+          showToast("Custom background applied.");
+          renderBody();
+        };
+        customInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            applyCustomValue();
+          }
+        });
+
         body.appendChild(
           el("div", { className: "field" }, [
             el("label", {}, "Background wallpaper"),
@@ -1118,6 +1154,15 @@ export function createModals(store) {
                     type: "button",
                     className: `wp-card${prof.wallpaper_theme === id ? " active" : ""}`,
                     onclick: () => {
+                      if (id === "custom" && !customInput.value.trim()) {
+                        customInput.focus();
+                        showToast("Enter a #hex color or https:// image URL below, then click Apply.");
+                        return;
+                      }
+                      if (id === "custom") {
+                        applyCustomValue();
+                        return;
+                      }
                       applyThemeAndWallpaper(prof.theme, id);
                       store.saveProfilePrefs({ wallpaper_theme: id });
                       renderBody();
@@ -1130,7 +1175,6 @@ export function createModals(store) {
           ])
         );
 
-        const customErr = el("p", { className: "auth-error", hidden: true, style: "margin-top:6px;" });
         body.appendChild(
           el("div", { className: "field" }, [
             el("label", {}, "Custom background URL or hex color"),
@@ -1141,29 +1185,7 @@ export function createModals(store) {
                 {
                   type: "button",
                   className: "btn-secondary",
-                  onclick: () => {
-                    const check = validateCustomWallpaper(customInput.value);
-                    if (!check.ok) {
-                      customErr.textContent = check.error;
-                      customErr.hidden = false;
-                      showToast(check.error);
-                      return;
-                    }
-                    customErr.hidden = true;
-                    if (check.kind === "clear") {
-                      applyCustomWallpaper("");
-                      applyThemeAndWallpaper(prof.theme, "void");
-                      store.saveProfilePrefs({ wallpaper_theme: "void" });
-                      showToast("Custom background cleared.");
-                      renderBody();
-                      return;
-                    }
-                    applyCustomWallpaper(check.value);
-                    applyThemeAndWallpaper(prof.theme, "custom");
-                    store.saveProfilePrefs({ wallpaper_theme: "custom" });
-                    showToast("Custom background applied.");
-                    renderBody();
-                  },
+                  onclick: applyCustomValue,
                 },
                 "Apply"
               ),
@@ -1173,8 +1195,20 @@ export function createModals(store) {
         );
       } else if (current === "Personal") {
         body.appendChild(
-          el("p", { className: "field-hint", style: "margin-bottom:16px;" }, "Tune your area, interests, languages, and optional age bracket (to unlock 18+ events). Age and gender are never used to filter or rank jobs.")
+          el("p", { className: "field-hint", style: "margin-bottom:14px;" }, "Tune your area, interests, languages, and optional age bracket (to unlock 18+ events). Age and gender are never used to filter or rank jobs.")
         );
+        if (store.state.session) {
+          const langs = (prof.preferred_languages || ["en", "fi"]).map((l) => l.toUpperCase()).join(", ");
+          const ints = (prof.interests || []).length ? `${prof.interests.length} selected` : "None picked yet";
+          body.appendChild(
+            el("div", { style: "margin-bottom:16px;" }, [
+              el("div", { className: "settings-row" }, [el("strong", {}, "Area"), el("span", { className: "field-hint" }, prof.location_area || "Helsinki")]),
+              el("div", { className: "settings-row" }, [el("strong", {}, "Interests"), el("span", { className: "field-hint" }, ints)]),
+              el("div", { className: "settings-row" }, [el("strong", {}, "Languages"), el("span", { className: "field-hint" }, langs)]),
+              el("div", { className: "settings-row" }, [el("strong", {}, "Onboarding"), el("span", { className: "field-hint" }, prof.onboarding_completed_at ? "Completed" : "Not completed")]),
+            ])
+          );
+        }
         body.appendChild(
           el(
             "button",
@@ -1184,7 +1218,7 @@ export function createModals(store) {
               onclick: () => {
                 closeModal({ restoreUrl: false });
                 if (store.state.session) openOnboardingModal();
-                else openAuthModal("Sign in to edit your personal preferences.");
+                else openAuthModal("Sign in to personalize your feed and sync bookmarks.");
               },
             },
             store.state.session ? "Edit profile & preferences" : "Sign in to personalize"

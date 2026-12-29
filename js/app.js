@@ -1,18 +1,19 @@
 // Decife — Unified Public Frontend Entrypoint (Standard + Mesh Mode)
 
-import { createModals } from "./core/modals.js?v=16";
-import { createStore } from "./core/state.js?v=16";
-import { initTelemetry, track } from "./telemetry.js?v=16";
+import { createModals } from "./core/modals.js?v=17";
+import { createStore } from "./core/state.js?v=17";
+import { initTelemetry, track } from "./telemetry.js?v=17";
 
 const VIEW_LOADERS = {
-  decife: () => import("./views/decife.js?v=16"),
-  nayttamo: () => import("./views/nayttamo.js?v=16"),
+  decife: () => import("./views/decife.js?v=17"),
+  nayttamo: () => import("./views/nayttamo.js?v=17"),
 };
 
 const store = createStore();
 const modals = createModals(store);
 store.setModalHooks({
   openAuth: modals.openAuthModal,
+  openOnboarding: modals.openOnboardingModal,
   showToast: modals.showToast,
   maybeShowSurvey: modals.maybeShowSurvey,
 });
@@ -25,7 +26,7 @@ let currentUnmount = null;
 let mountSeq = 0;
 
 function ensureViewCss(viewId) {
-  const href = `/styles/views/${viewId}.css?v=16`;
+  const href = `/styles/views/${viewId}.css?v=17`;
   if (viewSheet && viewSheet.getAttribute("href") !== href) {
     viewSheet.setAttribute("href", href);
   }

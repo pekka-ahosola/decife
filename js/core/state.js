@@ -16,14 +16,14 @@ import {
   putProfile,
   reportBroken,
   unmuteSource,
-} from "../api.js?v=16";
-import { getSession, onAuthChange, popPendingAction, queuePendingAction } from "../auth.js?v=16";
+} from "../api.js?v=17";
+import { getSession, onAuthChange, popPendingAction, queuePendingAction } from "../auth.js?v=17";
 import {
   recordCardActionForSurvey,
   recordTabChange,
   track,
-} from "../telemetry.js?v=16";
-import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=16";
+} from "../telemetry.js?v=17";
+import { CATEGORY_ORDER, helsinkiTodayIso } from "./format.js?v=17";
 
 export const VIEW_IDS = ["decife", "nayttamo"];
 export const DEFAULT_VIEW = "decife";
@@ -222,6 +222,7 @@ export function createStore() {
 
   let modalHooks = {
     openAuth: () => {},
+    openOnboarding: () => {},
     showToast: () => {},
     maybeShowSurvey: () => {},
   };
@@ -458,6 +459,24 @@ export function createStore() {
       }
       emit("actions");
     }
+
+    // Automatically guide newly signed-in users into 3-tap onboarding once per session
+    if (!state.profile.onboarding_completed_at) {
+      let alreadyPrompted = false;
+      try {
+        alreadyPrompted = sessionStorage.getItem("decife_onboard_prompted") === "1";
+        if (!alreadyPrompted) sessionStorage.setItem("decife_onboard_prompted", "1");
+      } catch {
+        // ignore storage errors
+      }
+      if (!alreadyPrompted) {
+        window.setTimeout(() => {
+          if (state.session && !state.profile.onboarding_completed_at) {
+            modalHooks.openOnboarding();
+          }
+        }, 350);
+      }
+    }
   }
 
   async function saveProfilePrefs(partial) {
@@ -692,7 +711,7 @@ export function createStore() {
   }
 
   async function markCalendarAdd(item) {
-    track("card_action", { action: "calendar_add", item_id: item.id });
+    track("card_action", { action: "calendar_add", item_id: item.id, category: item.category });
     const t = token();
     if (t) {
       try {
@@ -703,6 +722,15 @@ export function createStore() {
       } catch {
         // non-fatal
       }
+    }
+  }
+
+  function markClickOut(item) {
+    if (!item || !item.id) return;
+    track("click_out", { category: item.category, item_id: item.id, source: item.source_slug });
+    const t = token();
+    if (t) {
+      postItemAction(t, item.id, "click_out").catch(() => {});
     }
   }
 
@@ -865,6 +893,7 @@ export function createStore() {
     toggleSave,
     dismissItem,
     markCalendarAdd,
+    markClickOut,
     muteItemSource,
     unmuteItemSource,
     reportItemBroken,

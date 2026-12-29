@@ -182,6 +182,37 @@ export const ICONS = {
     { tag: "circle", cx: 8.5, cy: 8.5, r: 1.5 },
     { tag: "polyline", points: "21 15 16 10 5 21" },
   ],
+  home: [
+    { d: "M3 10.5L12 3l9 7.5" },
+    { d: "M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" },
+  ],
+  grid: [
+    { tag: "rect", x: 3, y: 3, width: 7, height: 7, rx: 1.5 },
+    { tag: "rect", x: 14, y: 3, width: 7, height: 7, rx: 1.5 },
+    { tag: "rect", x: 3, y: 14, width: 7, height: 7, rx: 1.5 },
+    { tag: "rect", x: 14, y: 14, width: 7, height: 7, rx: 1.5 },
+  ],
+  newspaper: [
+    { d: "M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" },
+    { tag: "line", x1: 10, y1: 7, x2: 18, y2: 7 },
+    { tag: "line", x1: 10, y1: 11, x2: 18, y2: 11 },
+    { tag: "line", x1: 10, y1: 15, x2: 15, y2: 15 },
+  ],
+  sliders: [
+    { tag: "line", x1: 4, y1: 21, x2: 4, y2: 14 },
+    { tag: "line", x1: 4, y1: 10, x2: 4, y2: 3 },
+    { tag: "line", x1: 12, y1: 21, x2: 12, y2: 12 },
+    { tag: "line", x1: 12, y1: 8, x2: 12, y2: 3 },
+    { tag: "line", x1: 20, y1: 21, x2: 20, y2: 16 },
+    { tag: "line", x1: 20, y1: 12, x2: 20, y2: 3 },
+    { tag: "line", x1: 1, y1: 14, x2: 7, y2: 14 },
+    { tag: "line", x1: 9, y1: 8, x2: 15, y2: 8 },
+    { tag: "line", x1: 17, y1: 16, x2: 23, y2: 16 },
+  ],
+  arrowRight: [
+    { tag: "line", x1: 5, y1: 12, x2: 19, y2: 12 },
+    { tag: "polyline", points: "12 5 19 12 12 19" },
+  ],
 };
 
 export function helsinkiTodayIso() {
@@ -421,14 +452,14 @@ export function isOngoingMultiDay(item, refDateIso) {
 export function renderLogoImg(className = "brand-logo", width = 108, height = 24) {
   return [
     el("img", {
-      src: "/assets/logo-dark.svg?v=16",
+      src: "/assets/logo-dark.svg?v=17",
       alt: "Decife",
       className: `${className} logo-for-dark`,
       width: String(width),
       height: String(height),
     }),
     el("img", {
-      src: "/assets/logo-light.svg?v=16",
+      src: "/assets/logo-light.svg?v=17",
       alt: "Decife",
       className: `${className} logo-for-light`,
       width: String(width),

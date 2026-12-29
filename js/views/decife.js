@@ -3,15 +3,13 @@
 // Deduplicated News wire, Opportunities, For You overview) into one cohesive platform.
 // Security: ZERO innerHTML on scraped content; DOM built via el()/textContent + safeExternalUrl().
 
-import { getIcsUrl, listItems, sendSearchFeedback } from "../api.js?v=16";
+import { listItems, sendSearchFeedback } from "../api.js?v=17";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
   CAT_DOT_VAR,
-  CAT_SINGULAR,
   ICONS,
   addDaysIso,
-  canAddToCalendar,
   domainFromUrl,
   el,
   formatCityShort,
@@ -19,16 +17,14 @@ import {
   formatLocation,
   formatPrice,
   formatShortDate,
-  getGreeting,
-  helsinkiClockString,
   helsinkiTodayIso,
   initials,
   pickSummary,
   renderLogoImg,
   safeExternalUrl,
   svgIcon,
-} from "../core/format.js?v=16";
-import { track } from "../telemetry.js?v=16";
+} from "../core/format.js?v=17";
+import { track } from "../telemetry.js?v=17";
 
 /* ==================== SHARED CONSTANTS ==================== */
 
@@ -698,6 +694,7 @@ export function mount(rootEl, store, modals) {
       hidden: !store.state.q,
       onclick: () => {
         searchInput.value = "";
+        heroSearchInput.value = "";
         commitSearch("");
         searchInput.focus();
       },
@@ -726,6 +723,25 @@ export function mount(rootEl, store, modals) {
     ]
   );
 
+  let mobileSearchOpen = false;
+  const mobileSearchBtn = el(
+    "button",
+    {
+      type: "button",
+      className: "dc-icon-btn dc-mobile-search-btn",
+      title: "Search",
+      "aria-label": "Search",
+      onclick: () => {
+        mobileSearchOpen = !mobileSearchOpen;
+        headerEl.classList.toggle("is-mobile-search-open", mobileSearchOpen);
+        if (mobileSearchOpen) {
+          window.requestAnimationFrame(() => searchInput.focus());
+        }
+      },
+    },
+    svgIcon(ICONS.search, 18)
+  );
+
   const authBtn = el("button", {
     type: "button",
     className: "dc-header-auth",
@@ -747,6 +763,29 @@ export function mount(rootEl, store, modals) {
     svgIcon(ICONS.settings, 18)
   );
 
+  function goToTab(tId) {
+    closeMobileMore();
+    mobileSearchOpen = false;
+    headerEl.classList.remove("is-mobile-search-open");
+    if (store.state.tab === tId && !store.state.q) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const needsStoreLoad =
+      tId === "FOR_YOU" ||
+      tId === "OPPORTUNITY" ||
+      tId === "SAVED" ||
+      (tId === "EVENT" && ev.view === "cards");
+    searchInput.value = "";
+    heroSearchInput.value = "";
+    resetLocalTabFilters();
+    store.setFilters({ tab: tId }, { reload: needsStoreLoad, push: true, keepQuery: false });
+    ensureActiveTabData(false);
+    updateSearchChrome();
+    syncHeroDock();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
   const brandBtn = el(
     "button",
     {
@@ -754,7 +793,11 @@ export function mount(rootEl, store, modals) {
       className: "dc-brand-btn",
       "aria-label": "Decife Home",
       onclick: () => {
+        closeMobileMore();
+        mobileSearchOpen = false;
+        headerEl.classList.remove("is-mobile-search-open");
         searchInput.value = "";
+        heroSearchInput.value = "";
         resetLocalTabFilters();
         store.setFilters(
           {
@@ -774,9 +817,10 @@ export function mount(rootEl, store, modals) {
           },
           { reload: true, push: true }
         );
+        window.scrollTo({ top: 0, behavior: "smooth" });
       },
     },
-    renderLogoImg("dc-brand-logo", 112, 25)
+    renderLogoImg("dc-brand-logo", 108, 24)
   );
 
   const navStripEl = el("nav", { className: "dc-nav-strip", "aria-label": "Categories" });
@@ -785,9 +829,72 @@ export function mount(rootEl, store, modals) {
     el("div", { className: "dc-container dc-header-row" }, [
       brandBtn,
       searchForm,
-      el("div", { className: "dc-header-actions" }, [authBtn, settingsBtn]),
+      el("div", { className: "dc-header-actions" }, [mobileSearchBtn, authBtn, settingsBtn]),
     ]),
     el("div", { className: "dc-container dc-nav-row" }, [navStripEl]),
+  ]);
+
+  /* ---- Google-Style For You Hero (docking smoothly into header on scroll) ---- */
+  const heroSearchInput = el("input", {
+    type: "search",
+    className: "dc-hero-search-input",
+    placeholder: "Search Helsinki events, deals, jobs, opportunities…",
+    "aria-label": "Search Decife",
+    value: store.state.q || "",
+  });
+
+  const heroSearchClear = el(
+    "button",
+    {
+      type: "button",
+      className: "dc-hero-search-clear",
+      "aria-label": "Clear search",
+      hidden: !store.state.q,
+      onclick: () => {
+        heroSearchInput.value = "";
+        searchInput.value = "";
+        commitSearch("");
+        heroSearchInput.focus();
+      },
+    },
+    "×"
+  );
+
+  const heroSearchForm = el(
+    "form",
+    {
+      className: "dc-hero-search-form",
+      role: "search",
+      onsubmit: (e) => {
+        e.preventDefault();
+        window.clearTimeout(searchDebounce);
+        commitSearch(heroSearchInput.value, { fromHero: true });
+      },
+    },
+    [
+      el("span", { className: "dc-hero-search-icon", "aria-hidden": "true" }, svgIcon(ICONS.search, 19)),
+      heroSearchInput,
+      heroSearchClear,
+      el(
+        "button",
+        {
+          type: "submit",
+          className: "dc-hero-search-submit",
+          "aria-label": "Search",
+        },
+        svgIcon(ICONS.arrowRight, 17, 2.2)
+      ),
+    ]
+  );
+
+  const heroCtaSlot = el("div", { className: "dc-hero-cta-slot" });
+
+  const heroSectionEl = el("section", { className: "dc-google-hero", "aria-label": "Search Decife" }, [
+    el("div", { className: "dc-google-hero-inner" }, [
+      el("div", { className: "dc-hero-logo-wrap" }, renderLogoImg("dc-hero-logo", 196, 44)),
+      heroSearchForm,
+      heroCtaSlot,
+    ]),
   ]);
 
   const mainEl = el("main", { className: "dc-main dc-container", id: "dc-main" });
@@ -814,18 +921,140 @@ export function mount(rootEl, store, modals) {
     ]),
   ]);
 
-  const shellEl = el("div", { className: "dc-shell" }, [headerEl, mainEl, footerEl]);
+  /* ---- Instagram-Style Mobile Bottom Tab Bar & More Sheet ---- */
+  const bottomNavEl = el("nav", { className: "dc-bottom-nav", "aria-label": "Mobile navigation" });
+  const moreSheetBody = el("div", { className: "dc-more-sheet-body" });
+  const moreSheetBackdrop = el(
+    "div",
+    {
+      className: "dc-more-sheet-backdrop",
+      hidden: true,
+      onclick: (e) => {
+        if (e.target === moreSheetBackdrop) closeMobileMore();
+      },
+    },
+    [
+      el("div", { className: "dc-more-sheet", role: "dialog", "aria-modal": "true", "aria-label": "More sections" }, [
+        el("div", { className: "dc-sheet-handle", "aria-hidden": "true" }),
+        moreSheetBody,
+      ]),
+    ]
+  );
+
+  function closeMobileMore() {
+    moreSheetBackdrop.hidden = true;
+    document.body.classList.remove("dc-sheet-open");
+  }
+
+  function openMobileMore() {
+    const s = store.state;
+    const cats = s.categories || {};
+    const savedCount = s.savedIds.size;
+    const makeSheetRow = (iconPaths, label, count, active, onClick) =>
+      el(
+        "button",
+        {
+          type: "button",
+          className: `dc-sheet-row${active ? " active" : ""}`,
+          onclick: onClick,
+        },
+        [
+          el("span", { className: "dc-sheet-row-left" }, [
+            svgIcon(iconPaths, 19),
+            el("span", {}, label),
+          ]),
+          typeof count === "number" && count > 0
+            ? el("span", { className: "dc-tab-count" }, String(count))
+            : el("span", { className: "dc-sheet-chev", "aria-hidden": "true" }, "›"),
+        ]
+      );
+
+    moreSheetBody.replaceChildren(
+      el("div", { className: "dc-sheet-header" }, [
+        el("strong", {}, "Explore more"),
+        el("button", { type: "button", className: "modal-close", "aria-label": "Close", onclick: closeMobileMore }, "×"),
+      ]),
+      el("div", { className: "dc-sheet-list" }, [
+        makeSheetRow(ICONS.spark, "Opportunities", cats.OPPORTUNITY, s.tab === "OPPORTUNITY", () => goToTab("OPPORTUNITY")),
+        makeSheetRow(ICONS.newspaper, "News", cats.NEWS, s.tab === "NEWS", () => goToTab("NEWS")),
+        makeSheetRow(ICONS.bookmark, "Saved", savedCount, s.tab === "SAVED", () => goToTab("SAVED")),
+      ]),
+      el("div", { className: "dc-sheet-divider" }),
+      el("div", { className: "dc-sheet-list" }, [
+        makeSheetRow(ICONS.settings, "Settings & Mesh mode", null, false, () => {
+          closeMobileMore();
+          modals.openSettingsModal("Appearance");
+        }),
+        makeSheetRow(ICONS.spark, s.session ? "Personalize feed" : "Sign in to personalize", null, false, () => {
+          closeMobileMore();
+          if (s.session) modals.openOnboardingModal();
+          else modals.openAuthModal("Sign in to personalize your Helsinki feed and sync bookmarks.");
+        }),
+      ]),
+      el("div", { className: "dc-sheet-footer" }, [
+        el("a", { href: "/about" }, "About"),
+        el("span", { "aria-hidden": "true" }, "·"),
+        el("a", { href: "/privacy" }, "Privacy"),
+      ])
+    );
+
+    moreSheetBackdrop.hidden = false;
+    document.body.classList.add("dc-sheet-open");
+  }
+
+  const shellEl = el("div", { className: "dc-shell" }, [
+    headerEl,
+    heroSectionEl,
+    mainEl,
+    footerEl,
+    bottomNavEl,
+    moreSheetBackdrop,
+  ]);
   rootEl.replaceChildren(shellEl);
+
+  /* ==================== SCROLL-DRIVEN HERO -> HEADER ANIMATION ==================== */
+
+  let scrollRaf = 0;
+
+  function applyScrollProgress() {
+    scrollRaf = 0;
+    const showHero = store.state.tab === "FOR_YOU" && !store.state.q;
+    if (!showHero) {
+      heroSectionEl.hidden = true;
+      shellEl.classList.remove("has-hero");
+      shellEl.classList.add("is-docked");
+      shellEl.style.setProperty("--hero-p", "1");
+      return;
+    }
+    heroSectionEl.hidden = false;
+    shellEl.classList.add("has-hero");
+    const dist = window.innerWidth <= 768 ? 115 : 155;
+    const p = Math.max(0, Math.min(1, window.scrollY / dist));
+    shellEl.style.setProperty("--hero-p", p.toFixed(3));
+    shellEl.classList.toggle("is-docked", p >= 0.72);
+  }
+
+  function syncHeroDock() {
+    applyScrollProgress();
+  }
+
+  function onWindowScroll() {
+    if (scrollRaf) return;
+    scrollRaf = window.requestAnimationFrame(applyScrollProgress);
+  }
+  window.addEventListener("scroll", onWindowScroll, { passive: true });
+  window.addEventListener("resize", onWindowScroll, { passive: true });
 
   /* ==================== SEARCH & KEYBOARD ==================== */
 
   function updateSearchChrome() {
     const val = searchInput.value.trim();
     searchClearBtn.hidden = !val;
+    heroSearchClear.hidden = !heroSearchInput.value.trim();
     searchKbd.hidden = Boolean(val);
     const tab = store.state.tab;
     const placeholders = {
-      FOR_YOU: "Search events, deals, jobs, opportunities, news…",
+      FOR_YOU: "Search Helsinki events, deals, jobs, opportunities…",
       EVENT: "Search concerts, meetups, venues, free food…",
       DEAL: "Search product, brand, or store…",
       JOB: "Search role, company, tech stack, remote…",
@@ -834,18 +1063,34 @@ export function mount(rootEl, store, modals) {
       SAVED: "Search your saved bookmarks…",
     };
     searchInput.placeholder = placeholders[tab] || placeholders.FOR_YOU;
+    heroSearchInput.placeholder = placeholders.FOR_YOU;
   }
 
-  function commitSearch(rawValue) {
+  function commitSearch(rawValue, { fromHero = false } = {}) {
     const q = String(rawValue || "").trim();
     const tab = store.state.tab;
+    if (searchInput.value !== rawValue) searchInput.value = rawValue;
+    if (heroSearchInput.value !== rawValue) heroSearchInput.value = rawValue;
     if (q) track("search", { query: q.slice(0, 80), tab });
     store.setFilters({ q }, { reload: tab === "FOR_YOU" || tab === "OPPORTUNITY" || tab === "SAVED" || (tab === "EVENT" && ev.view === "cards") });
     ensureActiveTabData(true);
     updateSearchChrome();
+    syncHeroDock();
+    if (fromHero && q) {
+      mobileSearchOpen = true;
+      headerEl.classList.add("is-mobile-search-open");
+      window.requestAnimationFrame(() => {
+        searchInput.focus();
+        const len = searchInput.value.length;
+        try {
+          searchInput.setSelectionRange(len, len);
+        } catch {}
+      });
+    }
   }
 
   searchInput.addEventListener("input", () => {
+    heroSearchInput.value = searchInput.value;
     updateSearchChrome();
     window.clearTimeout(searchDebounce);
     searchDebounce = window.setTimeout(() => {
@@ -854,20 +1099,36 @@ export function mount(rootEl, store, modals) {
     }, 320);
   });
 
+  heroSearchInput.addEventListener("input", () => {
+    searchInput.value = heroSearchInput.value;
+    updateSearchChrome();
+    window.clearTimeout(searchDebounce);
+    searchDebounce = window.setTimeout(() => {
+      if (destroyed) return;
+      commitSearch(heroSearchInput.value, { fromHero: true });
+    }, 320);
+  });
+
   function onKeyDown(e) {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const tag = (document.activeElement?.tagName || "").toLowerCase();
       if (tag !== "input" && tag !== "textarea" && tag !== "select") {
         e.preventDefault();
-        searchInput.focus();
-        searchInput.select();
+        const targetInput = !heroSectionEl.hidden && window.scrollY < 80 ? heroSearchInput : searchInput;
+        targetInput.focus();
+        targetInput.select();
       }
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-      if (searchInput.value) {
-        searchInput.value = "";
-        commitSearch("");
-      } else {
-        searchInput.blur();
+    } else if (e.key === "Escape") {
+      if (!moreSheetBackdrop.hidden) {
+        closeMobileMore();
+      } else if (document.activeElement === searchInput || document.activeElement === heroSearchInput) {
+        if (searchInput.value || heroSearchInput.value) {
+          searchInput.value = "";
+          heroSearchInput.value = "";
+          commitSearch("");
+        } else {
+          document.activeElement.blur();
+        }
       }
     }
   }
@@ -1174,6 +1435,40 @@ export function mount(rootEl, store, modals) {
       authBtn.textContent = "Sign in";
     }
 
+    // Subtle one-line sign-in / personalize invitation under the Google-style hero search bar
+    heroCtaSlot.replaceChildren();
+    if (!sess) {
+      heroCtaSlot.appendChild(
+        el(
+          "button",
+          {
+            type: "button",
+            className: "dc-hero-cta-pill",
+            onclick: () => modals.openAuthModal("Sign in to personalize your Helsinki feed and save favorites."),
+          },
+          [
+            el("span", { className: "dc-hero-cta-dot", "aria-hidden": "true" }),
+            el("span", {}, "Sign in to personalize your feed →"),
+          ]
+        )
+      );
+    } else if (!store.state.profile.onboarding_completed_at && !onboardBannerDismissed) {
+      heroCtaSlot.appendChild(
+        el(
+          "button",
+          {
+            type: "button",
+            className: "dc-hero-cta-pill",
+            onclick: () => modals.openOnboardingModal(),
+          },
+          [
+            el("span", { className: "dc-hero-cta-dot", "aria-hidden": "true" }),
+            el("span", {}, "Finish setting up your feed (3 quick taps) →"),
+          ]
+        )
+      );
+    }
+
     const cats = store.state.categories || {};
     const savedCount = store.state.savedIds.size;
 
@@ -1188,19 +1483,7 @@ export function mount(rootEl, store, modals) {
             type: "button",
             className: `dc-tab-btn${active ? " active" : ""}`,
             "aria-current": active ? "page" : undefined,
-            onclick: () => {
-              const needsStoreLoad =
-                tId === "FOR_YOU" ||
-                tId === "OPPORTUNITY" ||
-                tId === "SAVED" ||
-                (tId === "EVENT" && ev.view === "cards");
-              searchInput.value = "";
-              resetLocalTabFilters();
-              store.setFilters({ tab: tId }, { reload: needsStoreLoad, push: true, keepQuery: false });
-              ensureActiveTabData(false);
-              updateSearchChrome();
-              window.scrollTo({ top: 0, behavior: "instant" });
-            },
+            onclick: () => goToTab(tId),
           },
           [
             dotColor ? el("span", { className: "tab-dot", style: `--dot:${dotColor}` }) : null,
@@ -1212,7 +1495,48 @@ export function mount(rootEl, store, modals) {
         );
       })
     );
+
+    // Instagram-style 5-tab mobile bottom navigation bar
+    const moreTabs = ["OPPORTUNITY", "NEWS", "SAVED"];
+    const moreActive = moreTabs.includes(store.state.tab);
+    const mobileTabs = [
+      { id: "FOR_YOU", label: "Home", icon: ICONS.home },
+      { id: "EVENT", label: "Events", icon: ICONS.calendar },
+      { id: "DEAL", label: "Deals", icon: ICONS.tag },
+      { id: "JOB", label: "Jobs", icon: ICONS.briefcase },
+      { id: "MORE", label: "More", icon: ICONS.grid },
+    ];
+
+    bottomNavEl.replaceChildren(
+      ...mobileTabs.map((mt) => {
+        const isMore = mt.id === "MORE";
+        const active = isMore ? moreActive : store.state.tab === mt.id;
+        return el(
+          "button",
+          {
+            type: "button",
+            className: `dc-bnav-btn${active ? " active" : ""}`,
+            "aria-current": !isMore && active ? "page" : undefined,
+            "aria-label": mt.label,
+            onclick: () => {
+              track("bottom_nav_tap", { target: mt.id });
+              if (isMore) openMobileMore();
+              else goToTab(mt.id);
+            },
+          },
+          [
+            el("span", { className: "dc-bnav-icon" }, [
+              svgIcon(mt.icon, 21, active ? 2.2 : 1.8),
+              isMore && moreActive ? el("span", { className: "dc-bnav-dot" }) : null,
+            ].filter(Boolean)),
+            el("span", { className: "dc-bnav-label" }, mt.label),
+          ]
+        );
+      })
+    );
+
     updateSearchChrome();
+    syncHeroDock();
   }
 
   /* ==================== SHARED CARD HELPERS ==================== */
@@ -1261,7 +1585,7 @@ export function mount(rootEl, store, modals) {
     return wrap;
   }
 
-  function makeActionButtons(item, { primaryLabel = "Open", showCal = true } = {}) {
+  function makeActionButtons(item, { primaryLabel = "Open" } = {}) {
     const isSaved = store.state.savedIds.has(item.id);
     const ext = safeExternalUrl(item.action_link);
     return el("div", { className: "dc-card-actions" }, [
@@ -1275,30 +1599,13 @@ export function mount(rootEl, store, modals) {
               className: "dc-act-primary",
               onclick: (e) => {
                 e.stopPropagation();
-                track("click_out", { category: item.category, item_id: item.id });
+                store.markClickOut(item);
               },
             },
             [primaryLabel, svgIcon(ICONS.external, 13)]
           )
         : null,
       el("div", { className: "dc-act-icons" }, [
-        showCal && canAddToCalendar(item)
-          ? el(
-              "a",
-              {
-                href: getIcsUrl(item.id),
-                download: `decife-item-${item.id}.ics`,
-                className: "dc-mini-icon-btn",
-                title: "Add to calendar (.ics)",
-                "aria-label": "Add to calendar",
-                onclick: (e) => {
-                  e.stopPropagation();
-                  store.markCalendarAdd(item);
-                },
-              },
-              svgIcon(ICONS.calendar, 15)
-            )
-          : null,
         el(
           "button",
           {
@@ -1346,6 +1653,18 @@ export function mount(rootEl, store, modals) {
     ].filter(Boolean));
   }
 
+  function joinUniqueMeta(...parts) {
+    const out = [];
+    for (const raw of parts) {
+      const s = String(raw || "").trim();
+      if (!s) continue;
+      const low = s.toLowerCase();
+      if (out.some((p) => p.toLowerCase().includes(low) || low.includes(p.toLowerCase()))) continue;
+      out.push(s);
+    }
+    return out.join(" · ");
+  }
+
   function buildCrossSearchBanner() {
     const q = store.state.q;
     if (!q || store.state.tab === "FOR_YOU") return null;
@@ -1370,6 +1689,7 @@ export function mount(rootEl, store, modals) {
             className: "dc-scope-clear",
             onclick: () => {
               searchInput.value = "";
+              heroSearchInput.value = "";
               commitSearch("");
             },
           },
@@ -1414,6 +1734,7 @@ export function mount(rootEl, store, modals) {
             className: "btn-primary",
             onclick: () => {
               searchInput.value = "";
+              heroSearchInput.value = "";
               resetLocalTabFilters();
               store.resetFilters();
               ensureActiveTabData(true);
@@ -1433,6 +1754,7 @@ export function mount(rootEl, store, modals) {
     const hasFreeFood = Array.isArray(item.tags) && item.tags.includes("free-food");
     const dateStr = formatDateRange(item);
     const locStr = formatLocation(item) || formatCityShort(item);
+    const metaLine = joinUniqueMeta(locStr, item.organization);
     const summary = pickSummary(item, store.state.profile.preferred_languages);
 
     return el("article", { className: "dc-card dc-event-card", ...cardA11y(() => modals.openItemDetail(item)), onclick: () => modals.openItemDetail(item) }, [
@@ -1452,11 +1774,9 @@ export function mount(rootEl, store, modals) {
             : null,
         ].filter(Boolean)),
         el("h3", { className: "dc-card-title" }, item.title),
-        locStr || item.organization
-          ? el("div", { className: "dc-card-meta" }, [locStr, item.organization && !locStr.includes(item.organization) ? item.organization : ""].filter(Boolean).join(" · "))
-          : null,
+        metaLine ? el("div", { className: "dc-card-meta" }, metaLine) : null,
         summary ? el("p", { className: "dc-card-summary" }, summary) : null,
-        makeActionButtons(item, { primaryLabel: "Event", showCal: true }),
+        makeActionButtons(item, { primaryLabel: "Event" }),
       ].filter(Boolean)),
     ]);
   }
@@ -1494,7 +1814,7 @@ export function mount(rootEl, store, modals) {
           pricing.savingsEur !== null ? el("span", { className: "dc-save-pill" }, `Save ${formatEur(pricing.savingsEur)}`) : null,
         ].filter(Boolean)),
         el("div", { className: "dc-deal-meta" }, [storeName, endsStr].filter(Boolean).join(" · ")),
-        makeActionButtons(raw, { primaryLabel: "Grab deal", showCal: false }),
+        makeActionButtons(raw, { primaryLabel: "Grab deal" }),
       ]),
     ]);
   }
@@ -1542,7 +1862,7 @@ export function mount(rootEl, store, modals) {
                 className: "dc-act-primary",
                 onclick: (e) => {
                   e.stopPropagation();
-                  track("click_out", { category: "JOB", item_id: item.id });
+                  store.markClickOut(item);
                 },
               },
               ["View role", svgIcon(ICONS.external, 13)]
@@ -1585,6 +1905,7 @@ export function mount(rootEl, store, modals) {
     const isUrgent = dLeft !== null && dLeft >= 0 && dLeft <= 7;
     const summary = pickSummary(item, store.state.profile.preferred_languages);
     const loc = formatLocation(item) || formatCityShort(item);
+    const metaLine = joinUniqueMeta(item.organization, loc);
 
     return el("article", { className: "dc-card dc-opp-card", ...cardA11y(() => modals.openItemDetail(item)), onclick: () => modals.openItemDetail(item) }, [
       el("div", { className: "dc-card-body" }, [
@@ -1606,16 +1927,9 @@ export function mount(rootEl, store, modals) {
             : null,
         ].filter(Boolean)),
         el("h3", { className: "dc-card-title" }, item.title),
-        el("div", { className: "dc-card-meta" }, [item.organization, loc].filter(Boolean).join(" · ")),
+        metaLine ? el("div", { className: "dc-card-meta" }, metaLine) : null,
         summary ? el("p", { className: "dc-card-summary" }, summary) : null,
-        item.tags && item.tags.length
-          ? el(
-              "div",
-              { className: "dc-inline-tags" },
-              item.tags.slice(0, 4).map((t) => el("span", { className: "dc-tag-mini" }, t.replace(/-/g, " ")))
-            )
-          : null,
-        makeActionButtons(item, { primaryLabel: "Explore", showCal: true }),
+        makeActionButtons(item, { primaryLabel: "Explore" }),
       ].filter(Boolean)),
     ]);
   }
@@ -1651,7 +1965,7 @@ export function mount(rootEl, store, modals) {
               : null,
           ].filter(Boolean)),
           summary ? el("p", { className: "dc-card-summary" }, summary) : null,
-          makeActionButtons(item, { primaryLabel: "View role", showCal: true }),
+          makeActionButtons(item, { primaryLabel: "View role" }),
         ].filter(Boolean)),
       ]);
     }
@@ -1672,157 +1986,16 @@ export function mount(rootEl, store, modals) {
         ].filter(Boolean)),
         el("h3", { className: "dc-card-title" }, headline),
         summary ? el("p", { className: "dc-card-summary" }, summary) : null,
-        makeActionButtons(item, { primaryLabel: "Read", showCal: false }),
+        makeActionButtons(item, { primaryLabel: "Read" }),
       ].filter(Boolean)),
     ]);
   }
 
-  /* ==================== TAB 1: FOR YOU ==================== */
+  /* ==================== TAB 1: FOR YOU (Clean Google-Style Feed) ==================== */
 
   function renderForYouTab() {
     const s = store.state;
-    const isCleanHome = !s.q && !s.city && !s.district && !s.freeOnly && !s.isRemote && !s.timeframe && !s.tag && !s.lang;
     const nodes = [];
-
-    // Calm Nordic greeting & live pulse
-    if (isCleanHome) {
-      const weatherStr = s.weather
-        ? `${s.weather.city || "Helsinki"} · ${Math.round(s.weather.temp)}°C · ${s.weather.label}`
-        : "";
-      const sugg = s.suggestions || {};
-      const pulsePills = [];
-      if (typeof sugg.today_events === "number" && sugg.today_events > 0) {
-        pulsePills.push({
-          label: `${sugg.today_events} events today`,
-          dot: "var(--cat-event)",
-          onClick: () => {
-            ev.view = "day";
-            ev.anchorIso = todayIso;
-            store.setFilters({ tab: "EVENT" }, { reload: false, push: true });
-            loadEventsCalendar(true);
-          },
-        });
-      }
-      if (typeof sugg.week_job_deadlines === "number" && sugg.week_job_deadlines > 0) {
-        pulsePills.push({
-          label: `${sugg.week_job_deadlines} job deadlines this week`,
-          dot: "var(--cat-job)",
-          onClick: () => {
-            store.setFilters({ tab: "JOB", timeframe: "week", sort: "deadline" }, { reload: false, push: true });
-            loadJobsData(true);
-          },
-        });
-      }
-      const dealsCount = typeof sugg.active_deals === "number" ? sugg.active_deals : s.categories?.DEAL;
-      if (typeof dealsCount === "number" && dealsCount > 0) {
-        pulsePills.push({
-          label: `${dealsCount} active deals`,
-          dot: "var(--cat-deal)",
-          onClick: () => {
-            store.setFilters({ tab: "DEAL" }, { reload: false, push: true });
-            loadDealsData(false);
-          },
-        });
-      }
-
-      nodes.push(
-        el("section", { className: "dc-hero-strip" }, [
-          el("div", { className: "dc-hero-left" }, [
-            el("h1", { className: "dc-greeting" }, getGreeting(s.profile.display_name)),
-            el(
-              "p",
-              { className: "dc-sub-meta" },
-              [helsinkiClockString(), weatherStr].filter(Boolean).join("  ·  ")
-            ),
-          ]),
-          pulsePills.length
-            ? el(
-                "div",
-                { className: "dc-pulse-row" },
-                pulsePills.map((p) =>
-                  el("button", { type: "button", className: "dc-pulse-pill", onclick: p.onClick }, [
-                    el("span", { className: "tab-dot", style: `--dot:${p.dot}` }),
-                    el("span", {}, p.label),
-                  ])
-                )
-              )
-            : null,
-        ].filter(Boolean))
-      );
-
-      // Today's Highlights Bento (3 cards)
-      const th = sugg.today_highlights;
-      if (th && typeof th === "object") {
-        const hlEntries = [
-          { item: th.next_event, label: "Next event", dot: "var(--cat-event)" },
-          { item: th.nearest_deadline, label: "Nearest deadline", dot: "var(--cat-opportunity)" },
-          { item: th.top_deal, label: "Top deal", dot: "var(--cat-deal)" },
-        ].filter((e) => e.item && e.item.id);
-
-        if (hlEntries.length) {
-          nodes.push(
-            el(
-              "section",
-              { className: "dc-highlights-grid", "aria-label": "Today's highlights" },
-              hlEntries.map(({ item, label, dot }) => {
-                const sub =
-                  item.category === "DEAL"
-                    ? [cleanStoreName(item), formatPrice(item)].filter(Boolean).join(" · ")
-                    : [formatDateRange(item), formatCityShort(item)].filter(Boolean).join(" · ");
-                return el("button", { type: "button", className: "dc-highlight-card", onclick: () => modals.openItemDetail(item) }, [
-                  el("div", { className: "dc-highlight-kicker" }, [
-                    el("span", { className: "tab-dot", style: `--dot:${dot}` }),
-                    el("span", {}, label),
-                  ]),
-                  el("div", { className: "dc-highlight-title" }, item.title),
-                  sub ? el("div", { className: "dc-highlight-sub" }, sub) : null,
-                ].filter(Boolean));
-              })
-            )
-          );
-        }
-      }
-
-      // Suggested Searches
-      const sq = Array.isArray(sugg.suggested_queries) ? sugg.suggested_queries.filter((x) => (x.count ?? 1) > 0) : [];
-      if (sq.length) {
-        nodes.push(
-          el("div", { className: "dc-suggest-row" }, [
-            el("span", { className: "dc-suggest-label" }, "Try:"),
-            ...sq.slice(0, 6).map((qObj) =>
-              el(
-                "button",
-                {
-                  type: "button",
-                  className: "dc-suggest-chip",
-                  onclick: () => {
-                    searchInput.value = qObj.query;
-                    commitSearch(qObj.query);
-                  },
-                },
-                qObj.label
-              )
-            ),
-          ])
-        );
-      }
-
-      // Subtle onboarding nudge if signed in and not onboarded
-      if (s.session && !s.profile.onboarding_completed_at && !onboardBannerDismissed) {
-        nodes.push(
-          el("div", { className: "dc-onboard-nudge" }, [
-            el("div", {}, [
-              el("strong", {}, "Personalize your For You feed"),
-              el("span", { className: "dc-nudge-sub" }, " — Pick interests & Helsinki areas for smarter ranking."),
-            ]),
-            el("div", { className: "dc-nudge-actions" }, [
-              el("button", { type: "button", className: "btn-primary", style: "height:32px;font-size:12px;", onclick: () => modals.openOnboardingModal() }, "Set up"),
-              el("button", { type: "button", className: "nudge-close", "aria-label": "Dismiss", onclick: () => { onboardBannerDismissed = true; renderMain(); } }, "×"),
-            ]),
-          ])
-        );
-      }
-    }
 
     // Global Search results header
     if (s.q) {
@@ -1901,6 +2074,7 @@ export function mount(rootEl, store, modals) {
                   className: "dc-clear-link",
                   onclick: () => {
                     searchInput.value = "";
+                    heroSearchInput.value = "";
                     store.resetFilters();
                   },
                 },
@@ -2575,11 +2749,8 @@ export function mount(rootEl, store, modals) {
     );
 
     const list = getFilteredDeals();
-    const verifiedCount = list.filter((d) => d.pricing.hasComparison).length;
     if (!dl.loading && !dl.error) {
-      nodes.push(
-        el("div", { className: "dc-status-line" }, `${list.length} active deals · ${verifiedCount} with regular-price comparison`)
-      );
+      nodes.push(el("div", { className: "dc-status-line" }, `${list.length} active deals`));
     }
 
     if (dl.loading) {
@@ -2964,7 +3135,7 @@ export function mount(rootEl, store, modals) {
         el(
           "div",
           { className: "dc-status-line" },
-          `${clusters.length} unique stories${nw.dedup && mergedCount > 0 ? ` · ${mergedCount} duplicate headlines grouped` : ""}`
+          `${clusters.length} stories${nw.dedup && mergedCount > 0 ? ` · ${mergedCount} grouped` : ""}`
         )
       );
     }
@@ -3030,7 +3201,7 @@ export function mount(rootEl, store, modals) {
                         target: "_blank",
                         rel: "noopener noreferrer",
                         className: "dc-news-headline",
-                        onclick: () => track("click_out", { category: "NEWS", item_id: primary.raw.id }),
+                        onclick: () => store.markClickOut(primary.raw),
                       },
                       primary.headline
                     )
@@ -3175,8 +3346,12 @@ export function mount(rootEl, store, modals) {
 
   const unsub = store.subscribe((_s, reason) => {
     if (destroyed) return;
-    if (searchInput.value !== (store.state.q || "") && document.activeElement !== searchInput) {
-      searchInput.value = store.state.q || "";
+    const qVal = store.state.q || "";
+    if (searchInput.value !== qVal && document.activeElement !== searchInput) {
+      searchInput.value = qVal;
+    }
+    if (heroSearchInput.value !== qVal && document.activeElement !== heroSearchInput) {
+      heroSearchInput.value = qVal;
     }
     if (reason === "reset" || reason === "tab") {
       resetLocalTabFilters();
@@ -3201,7 +3376,11 @@ export function mount(rootEl, store, modals) {
   return function unmount() {
     destroyed = true;
     window.clearTimeout(searchDebounce);
+    if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
+    window.removeEventListener("scroll", onWindowScroll);
+    window.removeEventListener("resize", onWindowScroll);
     document.removeEventListener("keydown", onKeyDown);
+    document.body.classList.remove("dc-sheet-open");
     unsub();
   };
 }
