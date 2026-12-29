@@ -1,6 +1,6 @@
 // Decife — Shared Modals, Share Dialog, Action Popover, Settings & Toasts
 
-import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=15";
+import { buildGoogleCalendarUrl, deleteAccount, getIcsUrl } from "../api.js?v=16";
 import {
   renderGoogleGisButton,
   resetPasswordForEmail,
@@ -8,9 +8,9 @@ import {
   signInWithGoogleOAuth,
   signOut,
   signUpWithEmail,
-} from "../auth.js?v=15";
+} from "../auth.js?v=16";
 import { CONFIG } from "../config.js";
-import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=15";
+import { markSurveyShown, shouldShowSurvey, track } from "../telemetry.js?v=16";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -25,8 +25,8 @@ import {
   pickSummary,
   safeExternalUrl,
   svgIcon,
-} from "./format.js?v=15";
-import { applyCustomWallpaper, applyThemeAndWallpaper, validateCustomWallpaper } from "./state.js?v=15";
+} from "./format.js?v=16";
+import { applyCustomWallpaper, applyThemeAndWallpaper, validateCustomWallpaper } from "./state.js?v=16";
 
 const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 

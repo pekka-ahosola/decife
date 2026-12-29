@@ -421,14 +421,14 @@ export function isOngoingMultiDay(item, refDateIso) {
 export function renderLogoImg(className = "brand-logo", width = 108, height = 24) {
   return [
     el("img", {
-      src: "/assets/logo-dark.svg?v=15",
+      src: "/assets/logo-dark.svg?v=16",
       alt: "Decife",
       className: `${className} logo-for-dark`,
       width: String(width),
       height: String(height),
     }),
     el("img", {
-      src: "/assets/logo-light.svg?v=15",
+      src: "/assets/logo-light.svg?v=16",
       alt: "Decife",
       className: `${className} logo-for-light`,
       width: String(width),

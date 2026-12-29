@@ -1,7 +1,7 @@
 // Decife Mesh Mode — Interactive Spatial Calendar × Potential Canvas (Näyttämö)
 // Security: ZERO innerHTML, ZERO inline handlers, XML-escaped fallback SVG data URIs.
 
-import { listItems } from "../api.js?v=15";
+import { listItems } from "../api.js?v=16";
 import {
   el,
   formatDateRange,
@@ -11,8 +11,8 @@ import {
   pickSummary,
   renderLogoImg,
   safeExternalUrl,
-} from "../core/format.js?v=15";
-import { applyThemeAndWallpaper } from "../core/state.js?v=15";
+} from "../core/format.js?v=16";
+import { applyThemeAndWallpaper } from "../core/state.js?v=16";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const PX = 38;
