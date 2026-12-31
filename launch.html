@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-wallpaper="void">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Decife — Launching New Year 2027</title>
+  <meta name="description" content="Decife goes public at midnight on New Year's Day 2027 (Helsinki time). Events, deals, jobs, opportunities, and news in one calm, ad-free place." />
+  <meta name="theme-color" content="#f7f8fa" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Decife — Launching at Midnight, 1 Jan 2027" />
+  <meta property="og:description" content="We decipher, you decide. Calm, ad-free Helsinki, Espoo, and Vantaa events, deals, jobs, opportunities, and news." />
+  <meta property="og:image" content="https://decife.com/assets/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=18" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/styles/tokens.css?v=18" />
+  <link rel="stylesheet" href="/styles/launch.css?v=19" />
+  <script src="/js/theme-init.js?v=18"></script>
+</head>
+<body>
+  <div class="launch-bg-glow" aria-hidden="true"></div>
+
+  <div class="launch-shell">
+    <header class="launch-top">
+      <button type="button" class="launch-theme-btn" id="launch-theme-toggle" aria-label="Toggle light or dark theme" title="Switch theme">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </header>
+
+    <main class="launch-main">
+      <div class="launch-logo-wrap">
+        <img src="/assets/logo-light.svg?v=18" alt="Decife" class="launch-logo logo-for-light" width="206" height="46" />
+        <img src="/assets/logo-dark.svg?v=18" alt="Decife" class="launch-logo logo-for-dark" width="206" height="46" />
+      </div>
+
+      <div class="launch-pill" id="launch-pill">
+        <span class="launch-dot" aria-hidden="true"></span>
+        <span>Going public at midnight · 1 Jan 2027</span>
+      </div>
+
+      <h1 class="launch-title">We decipher, you decide.</h1>
+      <p class="launch-sub">
+        Events, deals, jobs, opportunities, and news across Helsinki, Espoo, and Vantaa — calm, ad-free, and built for real life. Opening as the new year begins.
+      </p>
+
+      <div class="countdown-grid" id="countdown-grid" role="timer" aria-live="off" aria-label="Countdown to Decife launch">
+        <div class="cd-card">
+          <span class="cd-num" id="cd-days">00</span>
+          <span class="cd-label">Days</span>
+        </div>
+        <div class="cd-card">
+          <span class="cd-num" id="cd-hours">00</span>
+          <span class="cd-label">Hours</span>
+        </div>
+        <div class="cd-card">
+          <span class="cd-num" id="cd-mins">00</span>
+          <span class="cd-label">Minutes</span>
+        </div>
+        <div class="cd-card is-seconds">
+          <span class="cd-num" id="cd-secs">00</span>
+          <span class="cd-label">Seconds</span>
+        </div>
+      </div>
+
+      <div class="launch-progress-wrap" id="launch-progress-wrap">
+        <div class="launch-progress-track">
+          <div class="launch-progress-fill" id="launch-progress-fill"></div>
+        </div>
+      </div>
+
+      <p class="launch-meta" id="launch-meta">
+        1 January 2027 · 00:00 Helsinki time (EET, UTC+2)
+      </p>
+
+      <div class="launch-live-state" id="launch-live-state" hidden>
+        <span>Happy New Year 2027 — Opening Decife…</span>
+        <a href="/" class="launch-enter-btn">Enter Decife →</a>
+      </div>
+    </main>
+
+    <footer class="launch-footer">
+      <a href="/about">About</a>
+      <span aria-hidden="true">·</span>
+      <a href="/privacy">Privacy</a>
+    </footer>
+  </div>
+
+  <script src="/js/launch-countdown.js?v=18" defer></script>
+</body>
+</html>

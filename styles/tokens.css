@@ -1,0 +1,171 @@
+/* Decife Final Public Frontend — Design Tokens (Light Mode Default) */
+
+:root {
+  /* Modern Nordic Typography */
+  --font-heading: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Type scale */
+  --text-h1: clamp(26px, 3vw, 38px);
+  --text-h2: clamp(20px, 2vw, 26px);
+  --text-h3: clamp(16px, 1.25vw, 19px);
+  --text-body: 15px;
+  --text-ui: 14px;
+  --text-sm: 13px;
+  --text-xs: 12px;
+
+  /* Brand Emerald Citrus Gradient (Option 2) */
+  --brand-start: #0e9f3e;
+  --brand-mid: #28c728;
+  --brand-end: #8ce816;
+  --brand-gradient: linear-gradient(135deg, #0e9f3e 0%, #28c728 50%, #8ce816 100%);
+
+  /* Shared Accents */
+  --accent-1: #28c728;
+  --accent-2: #ec008c;
+  --accent-3: #c626dd;
+  --accent-4: #2563eb;
+  --accent-5: #eab308;
+  --accent-6: #ea580c;
+  --accent-7: #4ade80;
+  --accent-8: #0d9488;
+  --accent-9: #ef4444;
+
+  /* Radii & Layout */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+  --max-width: 1320px;
+
+  /* Wallpaper hooks */
+  --custom-wallpaper: none;
+  --custom-bg-color: transparent;
+}
+
+/* Light Mode (Default) */
+html[data-theme="light"],
+:root {
+  --bg: #f7f8fa;
+  --text: #14171a;
+  --muted: #68707c;
+  --muted-readable: #4b525c;
+  --surface: #ffffff;
+  --surface-elevated: #f1f3f6;
+  --surface-hover: #e8ecf1;
+  --surface-glass: rgba(255, 255, 255, 0.82);
+  --header-bg: rgba(255, 255, 255, 0.88);
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --scrim: rgba(247, 248, 250, 0.62);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.1);
+  --shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.07), 0 16px 34px -14px rgba(15, 23, 42, 0.16);
+  --btn-primary-bg: #14171a;
+  --btn-primary-fg: #ffffff;
+
+  --brand-ink: #0b8032;
+  --brand-tint: rgba(14, 159, 62, 0.1);
+  --brand-border: rgba(14, 159, 62, 0.28);
+
+  /* Category indicators tuned for crisp light canvas */
+  --cat-event: #2563eb;
+  --cat-job: #0e9f3e;
+  --cat-opportunity: #ea580c;
+  --cat-deal: #db2777;
+  --cat-news: #0d9488;
+  color-scheme: light;
+}
+
+/* Dark Mode (Toggled in Settings) */
+html[data-theme="dark"] {
+  --bg: #111316;
+  --text: #f5f7fa;
+  --muted: #8b94a3;
+  --muted-readable: #b5bdc9;
+  --surface: #181b20;
+  --surface-elevated: #21252c;
+  --surface-hover: #2a2f38;
+  --surface-glass: rgba(24, 27, 32, 0.78);
+  --header-bg: rgba(17, 19, 22, 0.88);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --scrim: rgba(13, 15, 18, 0.56);
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  --shadow-hover: 0 16px 40px -12px rgba(0, 0, 0, 0.72);
+  --btn-primary-bg: #f5f7fa;
+  --btn-primary-fg: #111316;
+
+  --brand-ink: #8ce816;
+  --brand-tint: rgba(40, 199, 40, 0.14);
+  --brand-border: rgba(140, 232, 22, 0.34);
+
+  /* Category indicators tuned for dark canvas */
+  --cat-event: #60a5fa;
+  --cat-job: #4ade80;
+  --cat-opportunity: #fb923c;
+  --cat-deal: #f472b6;
+  --cat-news: #2dd4bf;
+  color-scheme: dark;
+}
+
+/* Wallpaper Layer Rules */
+.wallpaper-layer,
+.wallpaper-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, background-image 0.35s ease;
+}
+
+.wallpaper-layer {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+}
+
+.wallpaper-scrim {
+  background: var(--scrim);
+  opacity: 0;
+}
+
+html[data-wallpaper="sea"] .wallpaper-layer {
+  background-image: url("../assets/wallpaper-sea.jpg");
+  opacity: 1;
+}
+
+html[data-wallpaper="land"] .wallpaper-layer {
+  background-image: url("../assets/wallpaper-land.jpg");
+  opacity: 1;
+}
+
+html[data-wallpaper="custom"] .wallpaper-layer {
+  background-color: var(--custom-bg-color);
+  background-image: var(--custom-wallpaper);
+  opacity: 1;
+}
+
+html[data-wallpaper="sea"] .wallpaper-scrim,
+html[data-wallpaper="land"] .wallpaper-scrim,
+html[data-wallpaper="custom"] .wallpaper-scrim {
+  opacity: 1;
+}
+
+html[data-wallpaper="sea"] .dc-card,
+html[data-wallpaper="land"] .dc-card,
+html[data-wallpaper="custom"] .dc-card,
+html[data-wallpaper="sea"] .dc-job-row,
+html[data-wallpaper="land"] .dc-job-row,
+html[data-wallpaper="custom"] .dc-job-row,
+html[data-wallpaper="sea"] .dc-deal-card,
+html[data-wallpaper="land"] .dc-deal-card,
+html[data-wallpaper="custom"] .dc-deal-card,
+html[data-wallpaper="sea"] .dc-news-row,
+html[data-wallpaper="land"] .dc-news-row,
+html[data-wallpaper="custom"] .dc-news-row {
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
